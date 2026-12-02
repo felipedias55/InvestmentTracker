@@ -1,5 +1,6 @@
 import { SectionLink } from '../../shared/section-link';
 import { RebalancingBandReport } from './rebalancing-band-report';
+import { AssetContributionReport } from './asset-contribution-report';
 import { RebalancingBandStatus } from './allocation.service';
 import { ContributionTracking } from './contribution-tracking';
 import { TrackingSimulation } from './contribution-tracking.service';
@@ -19,7 +20,7 @@ import { Subscription } from 'rxjs';
 import { AllocationTable } from './allocation-table';
 
 import { PortfolioPicker } from '../../shared/portfolio-picker';
-import { AllocationService, ConcentrationStatus, Contribution, Dashboard, JointPlan, RuleFunding } from './allocation.service';
+import { AllocationService, AssetComparison, ConcentrationStatus, Contribution, Dashboard, JointPlan, RuleFunding } from './allocation.service';
 import { apiError } from '../../core/services/api-error';
 import {
   brazilianNumberValidator,
@@ -35,7 +36,7 @@ import {
     ReactiveFormsModule,
 
     PercentPipe,
-    RouterLink, ContributionTracking, RebalancingBandReport,
+    RouterLink, ContributionTracking, RebalancingBandReport, AssetContributionReport,
   ],
   templateUrl: './contributions-page.html',
   styleUrl: './contributions-page.css',
@@ -52,11 +53,13 @@ export class ContributionsPage {
   readonly checked = signal(new Set<string>());
   readonly plan = signal<JointPlan | null>(null);
   readonly trackingSimulation = signal<TrackingSimulation | null>(null);
+  readonly assetComparison = signal<AssetComparison | null>(null);
   readonly analyses = computed(() => [this.result(), this.sectorResult()].filter((r): r is Contribution => r !== null));
   private simulation?: Subscription;
   private version = 0;
   reset() {
     this.bands.set([]);
+    this.assetComparison.set(null);
     this.trackingSimulation.set(null);
     this.strategyNotes.set([]); this.eligibleBase.set(null);
     this.concentration.set([]);
@@ -135,6 +138,7 @@ export class ContributionsPage {
           this.strategyNotes.set(response.strategyNotes ?? []); this.eligibleBase.set(response.eligibleBase ?? null);
           this.concentration.set(response.concentration ?? []);
           this.bands.set(response.bands ?? []);
+          this.assetComparison.set(response.assetComparison ?? null);
           this.prioritiesApplied.set(response.prioritiesApplied ?? false); this.ruleFunding.set(response.ruleFunding ?? []);
           this.dashboard.set(response.dashboard);
           this.result.set(response.category); this.sectorResult.set(response.sector);

@@ -8,8 +8,31 @@ namespace InvestmentTracker.Application.Allocation.Tracking
 {
     public static class ContributionTrackingCalculator
     {
-        public static string Token(ContributionPlanDto plan) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { Currency = plan.Dashboard.Summary.Portfolio.BaseCurrencyCode, plan.Plan, plan.StrategyNotes, plan.Bands }))));
+        public static string Token(ContributionPlanDto plan)
+        {
+            var currency = plan.Dashboard.Summary.Portfolio.BaseCurrencyCode;
+            var json = plan.AssetComparison is null
+                ? JsonSerializer.Serialize(new { Currency = currency, plan.Plan, plan.StrategyNotes, plan.Bands })
+                : JsonSerializer.Serialize(new { Currency = currency, plan.Plan, plan.StrategyNotes, plan.Bands, plan.AssetComparison });
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
+        }
+
+        public static ContributionJointPlanDto SelectPlan(ContributionPlanDto simulation, string? mode)
+        {
+            var baseline = simulation.Plan ?? throw new InputValidationException("A simulação não possui um plano conjunto.");
+            if (mode is null or "groups") return baseline;
+            var scenario = simulation.AssetComparison?.Scenarios.SingleOrDefault(item => item.Mode == mode)
+                ?? throw new InputValidationException("O cenário escolhido não está disponível. Simule novamente.");
+            var assets = scenario.Assets.Where(asset => asset.Amount > 0).Select(asset =>
+                new ContributionPlanRowDto($"asset-{asset.AssetId}",
+                    simulation.Dashboard.Allocation.Categories.Single(group => group.GroupId == asset.CategoryId).Name,
+                    simulation.Dashboard.Allocation.Sectors.Single(group => group.GroupId == asset.SectorId).Name,
+                    asset.Amount, [new(asset.Currency, asset.CurrencyAmount, null, "", asset.StaleRate) { Tickers = [asset.Ticker] }])
+                {
+                    AssetId = asset.AssetId, CategoryId = asset.CategoryId, SectorId = asset.SectorId, SuggestedCurrency = asset.Currency
+                });
+            return new([.. baseline.Rows.Where(row => row.Stage == "reservation"), .. assets], scenario.Unallocated + simulation.AssetComparison!.UnallocatedReserve);
+        }
         public static TrackingPlanDetail Detail(TrackingData data)
         {
             var snapshot = JsonSerializer.Deserialize<ContributionPlanSnapshot>(data.Plan.SnapshotJson)!;
@@ -32,8 +55,9 @@ namespace InvestmentTracker.Application.Allocation.Tracking
         {
             var row = snapshot.Plan.Rows.SingleOrDefault(r => r.Key == request.RowKey);
             if (!trade.Active || trade.Date < from || trade.Date > to || row is null
-                || trade.CategoryId != row.CategoryId || trade.SectorId != row.SectorId || !row.Currencies.Any(c => c.Currency == trade.Currency))
-                throw new InputValidationException("Selecione uma compra ativa do período, categoria, setor e moeda deste grupo.");
+                || (row.AssetId is int assetId ? assetId != trade.AssetId : trade.CategoryId != row.CategoryId || trade.SectorId != row.SectorId)
+                || !row.Currencies.Any(c => c.Currency == trade.Currency))
+                throw new InputValidationException("Selecione uma compra ativa no período e compatível com o ativo ou grupo e a moeda da linha.");
             var amount = trade.Currency == snapshot.Currency ? trade.Amount : trade.BaseAmount;
             if (amount.HasValue && request.BaseAmount.HasValue && amount != request.BaseAmount)
                 throw new InputValidationException("O equivalente deve preservar o valor histórico da compra.");

@@ -14,6 +14,7 @@ namespace InvestmentTracker.Infrastructure.Persistence.Repositories
         private sealed class PurchaseData
         {
             public int TradeId { get; init; }
+            public int AssetId { get; init; }
             public DateOnly Date { get; init; }
             public string Ticker { get; init; } = "";
             public string Currency { get; init; } = "";
@@ -22,7 +23,7 @@ namespace InvestmentTracker.Infrastructure.Persistence.Repositories
             public decimal Amount { get; init; }
             public decimal? BaseAmount { get; init; }
             public bool Active { get; init; }
-            public PurchaseCandidate Candidate() => new(TradeId, Date, Ticker, Currency, CategoryId, SectorId, Amount, BaseAmount, Active);
+            public PurchaseCandidate Candidate() => new(TradeId, Date, Ticker, Currency, CategoryId, SectorId, Amount, BaseAmount, Active) { AssetId = AssetId };
         }
         private IQueryable<PurchaseData> Purchases(int portfolioId, string currency)
         {
@@ -30,7 +31,7 @@ namespace InvestmentTracker.Infrastructure.Persistence.Repositories
             return from t in db.Set<PortfolioTrade>().AsNoTracking()
                 join a in db.Assets on t.AssetId equals a.Id
                 where t.PortfolioId == portfolioId && t.Kind == "buy"
-                select new PurchaseData { TradeId = t.Id, Date = t.Date, Ticker = t.Ticker, Currency = t.CurrencyCode,
+                select new PurchaseData { TradeId = t.Id, AssetId = t.AssetId, Date = t.Date, Ticker = t.Ticker, Currency = t.CurrencyCode,
                     CategoryId = a.AssetCategoryId, SectorId = a.SectorId, Amount = t.Amount,
                     BaseAmount = db.PortfolioCashFlows.Where(f => f.TradeId == t.Id && !f.IsReversal && f.BaseCurrencyCode == currency)
                         .Select(f => f.BaseAmount).FirstOrDefault(),

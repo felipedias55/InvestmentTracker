@@ -18,6 +18,41 @@ namespace InvestmentTracker.UnitTests.Strategies
                 new(true,true,rows,rows,[]));
         }
         private static StrategyConfig Config(string model = "custom", string remainder = "equal") => new("Test",model,remainder,[],[]);
+
+        [Fact]
+        public void ExcludingRealEstateByTypeKeepsItsFixedReserveAndDashboard()
+        {
+            var original = Dashboard();
+            var positions = original.Summary.Positions.Select(p => p.AssetId == 1
+                ? p with { InstrumentClass = "reit", IsRealEstateSector = true } : p).ToList();
+            original = original with { Summary = original.Summary with { Positions = positions } };
+            var config = Config() with { Rules = [new(1, "fixed", 20)], ExcludeRealEstateFromRemainder = true };
+
+            var result = StrategyCalculator.Calculate(original, 100, config);
+
+            Assert.Equal(400, result.EligibleBase);
+            Assert.Same(original, result.Dashboard);
+            Assert.Equal(20, Assert.Single(result.Plan!.Rows, row => row.CategoryId == 1).Amount);
+            Assert.Equal(80, result.Plan.Rows.Where(row => row.Stage == "remainder").Sum(row => row.Amount));
+            Assert.Equal(900, StrategyCalculator.Calculate(original, 100, config with { ExcludeRealEstateFromRemainder = false }).EligibleBase);
+        }
+
+        [Fact]
+        public void ValidatesCompanyRulesAndWatchlistWhileRetainingTheGroupPlan()
+        {
+            var original = Dashboard();
+            var config = Config() with { CompanyRules = [new([1, 2], 10, 1, 12)], Watchlist = [new(3, true, 150.25m)] };
+            var baseline = StrategyCalculator.Calculate(original, 100, Config()).Plan!;
+            var result = StrategyCalculator.Calculate(original, 100, config);
+
+            Assert.Equal(baseline.Rows.Select(row => row.Amount), result.Plan!.Rows.Select(row => row.Amount));
+            Assert.Equal(baseline.Unallocated, result.Plan.Unallocated);
+            Assert.Throws<InputValidationException>(() => StrategyCalculator.Validate(config with { CompanyRules = [new([1], 13, 1, 12)] }));
+            Assert.Throws<InputValidationException>(() => StrategyCalculator.Validate(config with { CompanyRules = [new([1, 2], 10, 1, 12), new([2], null, null, 5)] }));
+            Assert.Throws<InputValidationException>(() => StrategyCalculator.Validate(config with { CompanyRules = [new([1], 70, null, null), new([2], 31, null, null)] }));
+            Assert.Throws<InputValidationException>(() => StrategyCalculator.Validate(config with { Watchlist = [new(3, true, 0.001m)] }));
+        }
+
         [Fact]
         public void FixedRealEstateReservesAndExcludesFromRemainingTargetsWithoutChangingPortfolio()
         {

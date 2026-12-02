@@ -1,6 +1,6 @@
 # Como funciona o simulador de aportes
 
-O simulador transforma as metas cadastradas em uma sugestão de distribuição do próximo aporte. A escolha de setor e categoria depende das diferenças para as metas e das combinações existentes na carteira. Ele não avalia empresas, preços atrativos, perspectivas de mercado ou rentabilidade esperada.
+O plano por grupos transforma as diferenças para as metas em uma sugestão de aporte por categoria e setor. Ao configurar regras por empresa, candidatas ou faixas de compra, também é possível comparar esse plano com dois cenários por ativo e acompanhar o cenário escolhido. Veja o [passo a passo para configurar a simulação por ativo](plano-simulador-por-ativo.md#passo-a-passo-para-a-carteira-principal).
 
 ## 1. O que aparece na tela
 

@@ -4,11 +4,16 @@ using InvestmentTracker.Application.Allocation.Interfaces;
 using InvestmentTracker.Application.Common.Exceptions;
 using InvestmentTracker.Application.Portfolios.Dtos;
 using InvestmentTracker.Application.Portfolios.Interfaces;
+using InvestmentTracker.Application.Assets.Interfaces;
+using InvestmentTracker.Application.ExchangeRates.Interfaces;
+using InvestmentTracker.Application.Strategies;
+using InvestmentTracker.Domain.Entities;
 
 namespace InvestmentTracker.Application.Allocation.Services
 {
     public sealed class AllocationService(IAllocationRepository repository, IPortfolioRepository portfolios,
-        IPortfolioService portfolioService, IExternalAssetService externalAssets) : IAllocationService
+        IPortfolioService portfolioService, IExternalAssetService externalAssets, IAssetRepository assets,
+        IExchangeRateService exchangeRates, TimeProvider clock) : IAllocationService
     {
         public async Task<IReadOnlyList<AllocationTargetDto>?> GetTargetsAsync(int portfolioId, AllocationDimension dimension,
             CancellationToken cancellationToken = default)
@@ -72,7 +77,31 @@ namespace InvestmentTracker.Application.Allocation.Services
             var dashboard = await GetDashboardAsync(portfolioId, cancellationToken);
             if (dashboard is null) return null;
             var plan = dto.Strategy is null ? ContributionPlanCalculator.Calculate(dashboard, dto.Amount)
-                : InvestmentTracker.Application.Strategies.StrategyCalculator.Calculate(dashboard, dto.Amount, dto.Strategy);
+                : StrategyCalculator.Calculate(dashboard, dto.Amount, dto.Strategy);
+            if (dto.Strategy is { } strategy && AssetContributionCalculator.CanCompare(dashboard, strategy))
+            {
+                var watchlist = strategy.Watchlist ?? [];
+                var held = dashboard.Summary.Positions.Where(position => position.Quantity > 0).Select(position => position.AssetId).ToHashSet();
+                var candidates = watchlist.Where(entry => !held.Contains(entry.AssetId)).ToArray();
+                var catalog = candidates.Length == 0 ? [] : await assets.GetForPlanningAsync(candidates.Select(entry => entry.AssetId).ToArray(), cancellationToken);
+                var approved = candidates.Where(entry => entry.Approved).Select(entry => entry.AssetId).ToHashSet();
+                var baseCurrency = dashboard.Summary.Portfolio.BaseCurrencyCode;
+                var rates = new Dictionary<string, ExchangeRateQuote?>();
+                foreach (var currency in catalog.Where(asset => approved.Contains(asset.Id) && asset.AssetType.InstrumentClass == InstrumentClasses.General)
+                    .Select(asset => asset.Currency.Code).Distinct().Where(code => code != baseCurrency))
+                {
+                    var position = dashboard.Summary.Positions.FirstOrDefault(p => p.CurrencyCode == currency && p.ExchangeRate is > 0);
+                    rates[currency] = position is not null
+                        ? new(currency, baseCurrency, position.ExchangeRate!.Value, position.RateDate ?? default, position.IsStale, position.IsFallback)
+                        : await exchangeRates.GetAsync(currency, baseCurrency, cancellationToken);
+                }
+                var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(),
+                    TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo")).DateTime);
+                var comparison = AssetContributionCalculator.Calculate(dashboard, plan, dto.Amount, strategy, catalog, rates, today);
+                plan = comparison is null ? plan with { StrategyNotes = [..plan.StrategyNotes,
+                    "A comparação por ativo requer reservas fora do bloco de ações, distribuição do restante em ativos de tipo geral e reservas compatíveis com os tetos por si só."] }
+                    : plan with { AssetComparison = comparison };
+            }
             return plan with { PlanToken = InvestmentTracker.Application.Allocation.Tracking.ContributionTrackingCalculator.Token(plan) };
         }
 

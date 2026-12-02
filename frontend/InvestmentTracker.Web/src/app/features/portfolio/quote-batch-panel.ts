@@ -2,6 +2,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { DraftState } from '../../shared/draft-state';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormControl } from '@angular/forms';
@@ -34,7 +35,7 @@ export function quoteTotal(quantity: string, unitPrice: string): string {
 }
 
 @Component({
-  selector: 'app-quote-batch-panel', standalone: true, imports: [DraftState, EditPanel, PrivateCurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule],
+  selector: 'app-quote-batch-panel', standalone: true, imports: [DraftState, EditPanel, PrivateCurrencyPipe, MatButtonModule, MatFormFieldModule, MatInputModule, MatProgressBarModule],
   template: `
     <div [appDraftState]="prices()" [draftBusy]="saving() || fetching()">
     <app-edit-panel [editing]="true" [busy]="saving() || fetching()" [error]="error()" title="Atualizar cotações em lote" (closed)="cancel()">
@@ -45,8 +46,16 @@ export function quoteTotal(quantity: string, unitPrice: string): string {
         @if (!review()) {
           <p id="quote-query-scope" role="status">{{ positions().length }} posições capturadas pelos filtros ao abrir o lote; {{ rows().length }} com quantidade positiva. A próxima consulta enviará {{ pendingQuoteIds().length }} {{ pendingQuoteIds().length === 1 ? 'posição' : 'posições' }} com campos vazios, sem depender da página da Carteira.</p>
           <button mat-stroked-button aria-describedby="quote-query-scope" (click)="fetchQuotes()" [disabled]="saving() || fetching() || uncertain() || !pendingQuoteIds().length || pendingQuoteIds().length > 200">{{ fetching() ? 'Consultando provedores…' : 'Buscar cotações' }}</button>
+          @if (fetching()) {
+            <div class="batch-progress">
+              <mat-progress-bar mode="indeterminate" aria-label="Consulta de cotações em andamento" />
+              <p class="hint" role="status">Consulta em andamento. Lotes grandes podem levar alguns minutos.</p>
+            </div>
+          }
           <p class="hint">Consulta apenas campos vazios. Brasil: brapi com atraso. EUA: Alpha Vantage, fechamento diário. Chaves gratuitas devem estar configuradas na API. A consulta não salva posições.</p>
-          <p class="hint">EUA: consultas espaçadas para reduzir bloqueios; um lote pode levar alguns minutos. Após uma pausa, consulte novamente: os campos já preenchidos serão preservados.</p>
+          @if (!fetching()) {
+            <p class="hint">EUA: consultas espaçadas para reduzir bloqueios; um lote pode levar alguns minutos. Após uma pausa, consulte novamente: os campos já preenchidos serão preservados.</p>
+          }
         }
         @if (fetchSummary()) { <p role="status">{{ fetchSummary() }}</p> }
         <fieldset [disabled]="saving() || fetching() || uncertain()">
@@ -80,6 +89,12 @@ export function quoteTotal(quantity: string, unitPrice: string): string {
           @if (!rows().length) { <p>Nenhuma posição com quantidade positiva nestes filtros.</p> }
         </fieldset>
         <div class="batch-actions">
+          @if (saving()) {
+            <div class="batch-progress">
+              <mat-progress-bar mode="indeterminate" aria-label="Salvamento de cotações em andamento" />
+              <p class="hint" role="status">Salvando as cotações na carteira…</p>
+            </div>
+          }
           <p role="status">{{ changed().length }} posições preenchidas · {{ positions().length }} selecionadas pelos filtros</p>
           @if (changed().length > 200) { <p class="field-error">Atualize no máximo 200 posições por lote. Use os filtros para reduzir a seleção.</p> }
           @if (uncertain()) { <p class="notice">A resposta não confirmou o resultado. Tente novamente com os mesmos dados; o identificador evita duplicar o registro.</p> }
@@ -105,6 +120,7 @@ export function quoteTotal(quantity: string, unitPrice: string): string {
     dt { color: var(--muted); font-size: 12px; } dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
     .batch-actions { position: sticky; bottom: -24px; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 0; }
     .batch-actions button { margin: 4px; } .batch-actions p { margin: 8px 0; }
+    .batch-progress { margin-block: 12px; }
     @media (max-width:650px) { .batch-actions { position:static; } }
   `],
 })

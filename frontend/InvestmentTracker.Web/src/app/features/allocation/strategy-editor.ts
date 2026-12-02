@@ -14,14 +14,21 @@ import { createRequestId } from '../../core/request-id';
 import { apiError } from '../../core/services/api-error';
 import { Position } from '../portfolio/portfolio.service';
 import { parseBrazilianNumber, formatBrazilianNumber } from '../../core/brazilian-number';
+import { AssetPlanningEditor, CompanyRuleDraft, PurchaseRangeDraft, WatchlistDraft, validAssetPlanning, validPurchaseRanges } from './asset-planning-editor';
 
 export interface StrategyCombination { categoryId: number; sectorId: number; }
 export interface ConcentrationLimit { dimension: string; groupId: number; maximumPercentage: string; }
 export interface RebalancingBand { dimension: string; groupId: number; tolerance: string; }
 export interface StrategyGroupPreference { categoryId: number; sectorId: number; priority?: number; preferredCurrency?: string | null; }
+export interface CompanyAllocationRule { assetIds: number[]; targetPercentage: string | null; tolerance: string | null; maximumPercentage: string | null; }
+export interface StrategyWatchlistEntry { assetId: number; approved: boolean; minimumEntryAmount: string | null; }
+export interface AssetPurchaseRange { assetId: number; currency: string; minimumPrice: string | null; maximumPrice: string;
+  reviewBy: string | null; observedPrice: string | null; observedOn: string | null; }
 export interface StrategyConfig { name: string; model: string; remainder: string; excludedCategoryIds: number[]; rules: { categoryId: number; kind: string; value: string; priority?: number }[]; tolerance: string;
   excludedCombinations?: StrategyCombination[] | null; concentrationLimits?: ConcentrationLimit[] | null;
-  usePriorities?: boolean; groupPreferences?: StrategyGroupPreference[] | null; bands?: RebalancingBand[] | null; }
+  usePriorities?: boolean; groupPreferences?: StrategyGroupPreference[] | null; bands?: RebalancingBand[] | null;
+  excludeRealEstateFromRemainder?: boolean; companyRules?: CompanyAllocationRule[] | null; watchlist?: StrategyWatchlistEntry[] | null;
+  purchaseRanges?: AssetPurchaseRange[] | null; }
 interface SavedStrategy { profileId: string; revision: number; config: StrategyConfig; }
 export const strategyModels = [
   { id: 'targets', name: 'Alocação por metas', remainder: 'targets', help: 'Distribui o aporte entre grupos abaixo das metas de categoria e setor.' },
@@ -35,7 +42,7 @@ export const strategyModels = [
 ];
 @Component({
   selector: 'app-strategy-editor', standalone: true,
-  imports: [DraftState, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, EditPanel, ListPaginator],
+  imports: [DraftState, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, EditPanel, ListPaginator, AssetPlanningEditor],
   template: `
   <div [appDraftState]="config()" [draftBusy]="saving()" [draftSaved]="notice()"><section class="panel strategy-summary">
     <div><strong>Estratégia de investimento</strong><p>{{ enabled() ? name() : 'Metas atuais da carteira' }}</p></div>
@@ -74,6 +81,7 @@ export const strategyModels = [
           </details>
         }
         <p class="hint">Reservas fixas em {{ currency() }}; percentuais sobre o aporte total. Excluir remove a categoria da base do restante, não da carteira. Reservas são divididas igualmente entre os setores existentes da categoria.</p>
+        <mat-checkbox [checked]="excludeRealEstateFromRemainder()" (change)="excludeRealEstateFromRemainder.set($event.checked)">Excluir FIIs e REITs do restante pelo tipo de ativo</mat-checkbox>
         <mat-checkbox [checked]="usePriorities()" (change)="usePriorities.set($event.checked)">Atender regras por prioridade</mat-checkbox>
         <p class="hint">Prioridade de 1 a 1000: números menores primeiro; 100 é o padrão. Reservas vêm antes do restante. Empates no orçamento são proporcionais à demanda. Limites e elegibilidade prevalecem.</p>
         <mat-form-field appearance="outline"><mat-label>Buscar categoria nas regras</mat-label><input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value); pageIndex.set(0)" /></mat-form-field>
@@ -120,6 +128,8 @@ export const strategyModels = [
           } @empty { <p>Nenhum grupo corresponde à busca.</p> }
           <app-list-paginator [hidePageSize]="true" [length]="filteredLimits().length" [index]="currentLimitPage()" [size]="10" (changed)="limitPage.set($event.pageIndex)" />
         </details>
+        <app-asset-planning-editor [positions]="positions()" [currency]="currency()" [(companyRules)]="companyRules"
+          [(watchlist)]="watchlist" [(purchaseRanges)]="purchaseRanges" />
         @if (!valid()) { <p class="notice">Confira nome, valores e percentuais. Limites: 0% a 100% (até 200); prioridades: inteiros de 1 a 1000; até 500 preferências de grupo.</p> }
         <button mat-flat-button type="button" [disabled]="!valid()" (click)="save()">Salvar como estratégia padrão</button>
         <p class="hint">A última configuração salva é a padrão ao abrir esta carteira. Salvar cria uma revisão; simular usa os campos atuais sem gravá-los.</p>
@@ -142,6 +152,10 @@ export class StrategyEditor {
   readonly saved = signal<SavedStrategy[]>([]); readonly profileId = signal(''); readonly revision = signal(0);
   readonly name = signal('Alocação por metas'); readonly model = signal('targets'); readonly remainder = signal('targets');
   readonly tolerance = signal('5'); readonly excluded = signal<number[]>([]);
+  readonly excludeRealEstateFromRemainder = signal(false);
+  readonly companyRules = signal<CompanyRuleDraft[]>([]);
+  readonly watchlist = signal<WatchlistDraft[]>([]);
+  readonly purchaseRanges = signal<PurchaseRangeDraft[]>([]);
   readonly bands = signal<Record<string, string>>({}); readonly bandQuery = signal(''); readonly bandPage = signal(0);
   readonly bandCount = computed(() => Object.keys(this.bands()).length);
   readonly bandGroups = computed(() => {
@@ -211,7 +225,8 @@ export class StrategyEditor {
   readonly valid = computed(() => {
     const values = Object.values(this.rules());
     const priority = (v: string) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 1000;
-    return values.every(r => priority(r.priority ?? '100')) && Object.keys(this.groupPreferences()).length <= 500
+    return validAssetPlanning(this.companyRules(), this.watchlist()) && validPurchaseRanges(this.purchaseRanges())
+      && values.every(r => priority(r.priority ?? '100')) && Object.keys(this.groupPreferences()).length <= 500
       && this.bandCount() <= 200 && Object.values(this.bands()).every(v => /^\d+(?:,\d{1,2})?$/.test(v) && Number(parseBrazilianNumber(v)) <= 100)
       && Object.values(this.groupPreferences()).every(p => priority(p.priority) && ['', 'BRL', 'USD'].includes(p.currency))
       && this.limitCount() <= 200 && Object.values(this.limits()).every(v => /^\d+(?:,\d{1,2})?$/.test(v) && Number(parseBrazilianNumber(v)) <= 100)
@@ -229,6 +244,16 @@ export class StrategyEditor {
   readonly config = computed<StrategyConfig>(() => ({ name: this.name().trim(), model: this.model(), remainder: this.remainder(), excludedCategoryIds: this.excluded(),
     rules: Object.entries(this.rules()).map(([id,r]) => ({ categoryId: Number(id), kind: r.kind, value: parseBrazilianNumber(r.value), priority: Number(r.priority ?? '100') })),
     tolerance: (Number(parseBrazilianNumber(this.tolerance())) / 100).toFixed(4), excludedCombinations: this.blockedCombinations(),
+    excludeRealEstateFromRemainder: this.excludeRealEstateFromRemainder(),
+    companyRules: this.companyRules().map(rule => ({ assetIds: rule.assetIds,
+      targetPercentage: rule.targetPercentage ? parseBrazilianNumber(rule.targetPercentage) : null,
+      tolerance: rule.tolerance ? parseBrazilianNumber(rule.tolerance) : null,
+      maximumPercentage: rule.maximumPercentage ? parseBrazilianNumber(rule.maximumPercentage) : null })),
+    watchlist: this.watchlist().map(entry => ({ assetId: entry.assetId, approved: entry.approved,
+      minimumEntryAmount: entry.minimumEntryAmount ? parseBrazilianNumber(entry.minimumEntryAmount) : null })),
+    purchaseRanges: this.purchaseRanges().map(range => ({ assetId: range.assetId, currency: range.currency,
+      minimumPrice: range.minimumPrice ? parseBrazilianNumber(range.minimumPrice) : null, maximumPrice: parseBrazilianNumber(range.maximumPrice),
+      observedPrice: range.observedPrice ? parseBrazilianNumber(range.observedPrice) : null, observedOn: range.observedOn || null, reviewBy: range.reviewBy || null })),
     bands: Object.entries(this.bands()).map(([key, value]) => { const [dimension, id] = key.split(':'); return { dimension, groupId: Number(id), tolerance: (Number(parseBrazilianNumber(value)) / 100).toFixed(4) }; }),
     concentrationLimits: Object.entries(this.limits()).map(([key, value]) => { const [dimension, id] = key.split(':');
       return { dimension, groupId: Number(id), maximumPercentage: parseBrazilianNumber(value) }; }),
@@ -243,6 +268,7 @@ export class StrategyEditor {
       this.limits.set({}); this.limitQuery.set(''); this.limitPage.set(0);
       this.usePriorities.set(false); this.groupPreferences.set({});
       this.bands.set({}); this.bandQuery.set(''); this.bandPage.set(0);
+      this.resetAssetPlanning();
       const sub = this.http.get<SavedStrategy[]>(`/api/portfolios/${id}/strategies`).subscribe({
         next: rows => { this.saved.set(rows); if (rows.length) this.choose(rows[0].profileId); this.loading.set(false); },
         error: e => { this.error.set(apiError(e)); this.loading.set(false); }
@@ -257,6 +283,13 @@ export class StrategyEditor {
     this.limits.set({}); this.limitQuery.set(''); this.limitPage.set(0);
     this.usePriorities.set(false); this.groupPreferences.set({});
     this.bands.set({}); this.bandQuery.set(''); this.bandPage.set(0);
+    this.resetAssetPlanning();
+  }
+  private resetAssetPlanning() {
+    this.excludeRealEstateFromRemainder.set(false);
+    this.companyRules.set([]);
+    this.watchlist.set([]);
+    this.purchaseRanges.set([]);
   }
   choose(id: string) {
     const s = this.saved().find(s => s.profileId === id);
@@ -270,6 +303,16 @@ export class StrategyEditor {
     this.groupPreferences.set(Object.fromEntries((s.config.groupPreferences ?? []).map(p => [`${p.categoryId}-${p.sectorId}`, { priority: String(p.priority ?? 100), currency: p.preferredCurrency ?? '' }])));
     this.enabled.set(true);
     this.bands.set(Object.fromEntries((s.config.bands ?? []).map(b => [`${b.dimension}:${b.groupId}`, formatBrazilianNumber((Number(b.tolerance) * 100).toFixed(2))])));
+    this.excludeRealEstateFromRemainder.set(s.config.excludeRealEstateFromRemainder ?? false);
+    this.companyRules.set((s.config.companyRules ?? []).map(rule => ({ assetIds: rule.assetIds,
+      targetPercentage: formatBrazilianNumber(rule.targetPercentage ?? ''),
+      tolerance: formatBrazilianNumber(rule.tolerance ?? ''),
+      maximumPercentage: formatBrazilianNumber(rule.maximumPercentage ?? '') })));
+    this.watchlist.set((s.config.watchlist ?? []).map(entry => ({ assetId: entry.assetId, approved: entry.approved,
+      minimumEntryAmount: formatBrazilianNumber(entry.minimumEntryAmount ?? '') })));
+    this.purchaseRanges.set((s.config.purchaseRanges ?? []).map(range => ({ assetId: range.assetId, currency: range.currency,
+      minimumPrice: formatBrazilianNumber(range.minimumPrice ?? ''), maximumPrice: formatBrazilianNumber(range.maximumPrice),
+      observedPrice: formatBrazilianNumber(range.observedPrice ?? ''), observedOn: range.observedOn ?? '', reviewBy: range.reviewBy ?? '' })));
   }
   exclude(id: number, checked: boolean) { this.excluded.update(ids => checked ? [...new Set([...ids,id])] : ids.filter(i => i !== id)); }
   band(dimension: string, id: number, value: string) {

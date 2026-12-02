@@ -51,7 +51,7 @@ export interface Contribution {
 }
 export interface ContributionCurrency { currency: string; amount: string | null; rate: string | null; dates: string; stale: boolean; tickers?: string[]; }
 export interface JointPlan { rows: { key: string; category: string; sector: string; amount: string; currencies: ContributionCurrency[];
-  categoryId?: number; sectorId?: number;
+  categoryId?: number; sectorId?: number; assetId?: number;
   stage?: string; rulePriority?: number; groupPriority?: number; suggestedCurrency?: string | null; suggestionReason?: string }[]; unallocated: string; }
 export interface RuleFunding { categoryId: number; category: string; priority: number; requested: string; budget: string; suggested: string; }
 export interface ConcentrationStatus { dimension: string; groupId: number; name: string; maximumPercentage: string; currentPercentage: string | null;
@@ -59,7 +59,17 @@ export interface ConcentrationStatus { dimension: string; groupId: number; name:
 export interface ContributionPlan { dashboard: Dashboard; category: Contribution | null; sector: Contribution | null; plan: JointPlan | null; strategyNotes?: string[]; eligibleBase?: string | null;
   bands?: RebalancingBandStatus[];
   planToken?: string;
-  concentration?: ConcentrationStatus[]; prioritiesApplied?: boolean; ruleFunding?: RuleFunding[]; }
+  concentration?: ConcentrationStatus[]; prioritiesApplied?: boolean; ruleFunding?: RuleFunding[]; assetComparison?: AssetComparison | null; }
+export interface AssetComparison { budget: string; reserved: string; unallocatedReserve: string; referenceDate: string; scenarios: AssetScenario[]; }
+export interface AssetScenario {
+  mode: 'groups' | 'holdings' | 'watchlist';
+  allocated: string;
+  unallocated: string;
+  groups: { dimension: Dimension; groupId: number; name: string; currentWeight: number; projectedWeight: number; targetWeight: number }[];
+  assets: { assetId: number; ticker: string; currency: string; isNew: boolean; decision: 'reinforce' | 'start' | 'hold' | 'review'; reason: string;
+    amount: string; currencyAmount: string | null; staleRate: boolean; priceStatus: string | null; currentCompanyWeight: number;
+    projectedCompanyWeight: number; targetCompanyWeight: number | null; maximumCompanyWeight: number | null }[];
+}
 export interface RebalancingBandStatus { dimension: string; groupId: number; name: string; state: string; hasOverride: boolean; tolerancePoints: string;
   currentPercentage: string | null; targetPercentage: string | null; lowerPercentage: string | null; upperPercentage: string | null;
   requestedRemainder: string; suggestedRemainder: string; reservedContribution: string; reason: string; }

@@ -50,6 +50,8 @@ Continuidade dos cadastros em 05/11/2026: [revisão e equivalências de setores]
 
 ## Adiados ou condicionais
 
+- [Android para uso pessoal](plano-android.md): iniciar após concluir Finanças pessoais, mantendo a mesma API e base. Formato de instalação e hospedagem serão escolhidos nessa etapa.
+
 - Backup automático: adiado por decisão do usuário. Backup manual e validação de restauração já atendem ao uso atual.
 - Cloud, Key Vault e autenticação multiusuário: condicionados à forma de distribuição/publicação.
 - Importação de corretoras: citada como fora do MVP, sem escopo definido.

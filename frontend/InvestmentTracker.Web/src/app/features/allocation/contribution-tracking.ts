@@ -1,6 +1,8 @@
 import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RebalancingBandReport } from './rebalancing-band-report';
+import { AssetContributionReport } from './asset-contribution-report';
+import { AssetComparison, AssetScenario, JointPlan } from './allocation.service';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -18,10 +20,12 @@ import { DraftState } from '../../shared/draft-state';
 import { ListPaginator } from '../../shared/list-paginator';
 import { ContributionTrackingService, PurchaseCandidate, SaveTrackingPlan, TrackingDetail, TrackingPage, TrackingSimulation, TrackingSummary } from './contribution-tracking.service';
 @Component({ selector: 'app-contribution-tracking', standalone: true,
-  imports: [RebalancingBandReport, DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, PrivateCurrencyPipe, EditPanel, DraftState, ListPaginator],
+  imports: [RebalancingBandReport, AssetContributionReport, DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, RouterLink, PrivateCurrencyPipe, EditPanel, DraftState, ListPaginator],
   templateUrl: './contribution-tracking.html', styleUrl: './contribution-tracking.css' })
 export class ContributionTracking {
   readonly portfolioId = input.required<number>(); readonly simulation = input<TrackingSimulation | null>(null);
+  readonly assetComparison = input<AssetComparison | null>(null);
+  readonly modeTitles = { groups: 'Por grupos', holdings: 'Posições atuais', watchlist: 'Com candidatas' };
   private readonly api = inject(ContributionTrackingService); private readonly destroyRef = inject(DestroyRef); private readonly fb = inject(FormBuilder).nonNullable;
   private listRequest?: Subscription; private detailRequest?: Subscription; private candidateRequest?: Subscription; private mutation?: Subscription;
   private saveRequest?: SaveTrackingPlan;
@@ -30,7 +34,8 @@ export class ContributionTracking {
   readonly page = signal<TrackingPage<TrackingSummary> | null>(null); readonly detail = signal<TrackingDetail | null>(null); readonly candidates = signal<TrackingPage<PurchaseCandidate> | null>(null);
   readonly rowPage = signal(0); readonly historyPage = signal(0);
   readonly today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  readonly saveForm = this.fb.group({ name: ['', [Validators.required, Validators.maxLength(100)]], from: [this.today, Validators.required], to: [this.today, Validators.required] });
+  readonly saveForm = this.fb.group({ name: ['', [Validators.required, Validators.maxLength(100)]], from: [this.today, Validators.required], to: [this.today, Validators.required],
+    mode: this.fb.control<AssetScenario['mode']>('groups') });
   readonly linkForm = this.fb.group({ rowKey: ['', Validators.required], baseAmount: ['', (control: AbstractControl) => !control.value ? null : brazilianNumberValidator(15, 4)(control)] });
   readonly labels: Record<string, string> = { pending: 'Pendente', partial: 'Parcial', completed: 'Concluído', exceeded: 'Acima do planejado', unallocated: 'Sem distribuição' };
   constructor() { effect(() => { this.portfolioId(); this.cancel(); this.open.set(false); this.page.set(null); this.detail.set(null); this.candidates.set(null); this.error.set(''); this.notice.set(''); this.saveOpen.set(false); this.linking.set(null); this.saving.set(false); this.loading.set(false); }); }
@@ -55,13 +60,20 @@ export class ContributionTracking {
   save() {
     const simulation = this.simulation();
     if (!simulation || this.saving() || this.saveForm.invalid || this.saveForm.controls.from.value > this.saveForm.controls.to.value) { this.saveForm.markAllAsTouched(); return; }
-    const values = { ...simulation, ...this.saveForm.getRawValue() };
+    const { mode, ...form } = this.saveForm.getRawValue();
+    const values = { ...simulation, ...form, ...(this.assetComparison() ? { planMode: mode } : {}) };
     if (!this.saveRequest || JSON.stringify({ ...this.saveRequest, requestId: undefined }) !== JSON.stringify({ ...values, requestId: undefined })) this.saveRequest = { ...values, requestId: createRequestId() };
     this.saving.set(true); this.error.set('');
     this.mutation = this.api.save(this.portfolioId(), this.saveRequest).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: value => { this.saving.set(false); this.notice.set('Plano salvo. Vincule as compras registradas para acompanhar a execução.'); this.saveOpen.set(false); this.open.set(true); this.detail.set(value); this.rowPage.set(0); this.historyPage.set(0); this.load(); this.loadCandidates(); }, error: e => { this.saving.set(false); this.error.set(apiError(e)); } });
   }
-  matching(trade: PurchaseCandidate) { return this.detail()?.rows.filter(r => r.planned.categoryId === trade.categoryId && r.planned.sectorId === trade.sectorId && r.planned.currencies.some(c => c.currency === trade.currency)) ?? []; }
+  matching(trade: PurchaseCandidate) {
+    return this.detail()?.rows.filter(({ planned }) => (planned.assetId ? planned.assetId === trade.assetId
+      : planned.categoryId === trade.categoryId && planned.sectorId === trade.sectorId) && planned.currencies.some(c => c.currency === trade.currency)) ?? [];
+  }
+  rowLabel(row: JointPlan['rows'][number]): string {
+    return row.assetId ? row.currencies[0]?.tickers?.[0] ?? row.key : `${row.sector} → ${row.category}`;
+  }
   beginLink(trade: PurchaseCandidate) { this.error.set(''); this.notice.set(''); this.linking.set(trade); this.linkForm.reset({ rowKey: this.matching(trade)[0]?.planned.key ?? '', baseAmount: '' }); }
   needsEquivalent() { const t = this.linking(); return !!t && t.currency !== this.detail()?.snapshot.currency && t.baseAmount === null; }
   link() {

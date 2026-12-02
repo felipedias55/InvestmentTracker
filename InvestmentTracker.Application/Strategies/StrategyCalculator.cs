@@ -2,6 +2,7 @@ using InvestmentTracker.Application.Allocation.Dtos;
 using InvestmentTracker.Application.Allocation.Services;
 using InvestmentTracker.Application.Common.Exceptions;
 using InvestmentTracker.Application.Portfolios.Dtos;
+using InvestmentTracker.Domain.Entities;
 
 namespace InvestmentTracker.Application.Strategies
 {
@@ -44,6 +45,41 @@ namespace InvestmentTracker.Application.Strategies
                 throw new InputValidationException("No modelo imobiliário fixo, configure uma reserva fixa e exclua essa categoria da base do restante.");
             if (c.Model == "core-satellite" && !c.Rules.Any(r => r.Kind == "percent"))
                 throw new InputValidationException("Defina percentuais do aporte para o núcleo e os complementos.");
+            ValidateAssetPlanning(c);
+        }
+
+        private static void ValidateAssetPlanning(StrategyConfig config)
+        {
+            static bool InvalidPercentage(decimal? value)
+                => value is decimal percentage && (percentage is < 0 or > 100 || decimal.Round(percentage, 2) != percentage);
+
+            var rules = config.CompanyRules ?? [];
+            if (rules.Count > 200 || rules.Any(rule => rule is null || rule.AssetIds is null || rule.AssetIds.Count is < 1 or > 20
+                || rule.AssetIds.Any(id => id <= 0) || InvalidPercentage(rule.TargetPercentage) || InvalidPercentage(rule.Tolerance)
+                || InvalidPercentage(rule.MaximumPercentage) || rule.TargetPercentage > rule.MaximumPercentage
+                || (rule.TargetPercentage is null && (rule.Tolerance.HasValue || rule.MaximumPercentage is null))))
+                throw new InputValidationException("Por empresa, informe ativos válidos e uma meta ou teto entre 0% e 100%. A faixa requer uma meta; o teto deve cobrir a meta.");
+
+            var assetIds = rules.SelectMany(rule => rule.AssetIds).ToArray();
+            if (assetIds.Length != assetIds.Distinct().Count() || assetIds.Length > 500 || rules.Sum(rule => rule.TargetPercentage ?? 0) > 100)
+                throw new InputValidationException("Use cada ativo em uma única regra por empresa, com até 500 ativos e metas somando no máximo 100%.");
+
+            var watchlist = config.Watchlist ?? [];
+            if (watchlist.Count > 200 || watchlist.Any(entry => entry is null || entry.AssetId <= 0
+                || (entry.MinimumEntryAmount is decimal amount && (amount is < 0 or > 999999999999999.99m || decimal.Round(amount, 2) != amount)))
+                || watchlist.Select(entry => entry.AssetId).Distinct().Count() != watchlist.Count)
+                throw new InputValidationException("Informe até 200 candidatas distintas, com valor mínimo de entrada válido na moeda-base.");
+
+            static bool InvalidPrice(decimal? value) => value is decimal number &&
+                (number is <= 0 or > 999999999999999.999999m || decimal.Round(number, 6) != number);
+            var ranges = config.PurchaseRanges ?? [];
+            if (ranges.Count > 200 || ranges.Any(range => range is null || range.AssetId <= 0 || range.Currency is not { Length: 3 }
+                || range.Currency.Any(c => c is < 'A' or > 'Z') || range.MaximumPrice <= 0
+                || InvalidPrice(range.MinimumPrice) || InvalidPrice(range.MaximumPrice) || InvalidPrice(range.ObservedPrice)
+                || range.MinimumPrice > range.MaximumPrice || range.ObservedPrice.HasValue != range.ObservedOn.HasValue
+                || range.ReviewBy < new DateOnly(1900, 1, 1) || range.ObservedOn < new DateOnly(1900, 1, 1))
+                || ranges.Select(range => range.AssetId).Distinct().Count() != ranges.Count)
+                throw new InputValidationException("Confira a moeda, a faixa de compra e as datas. Informe preço observado e data juntos; cada preço aceita até seis casas decimais.");
         }
 
         public static ContributionPlanDto Calculate(DashboardDto original, decimal amount, StrategyConfig config)
@@ -110,7 +146,12 @@ namespace InvestmentTracker.Application.Strategies
                 notes.Add($"Categoria #{r.Rule.CategoryId}: reserva {(r.Rule.Kind == "fixed" ? "fixa" : "percentual do aporte")}; divisão igual entre combinações de setor existentes.");
             }
             var remaining = amount - budgets.Values.Sum();
-            var eligible = positions.Where(p => !config.ExcludedCategoryIds.Contains(p.AssetCategoryId)).ToList();
+            bool IsExcludedRealEstate(PositionDto p)
+                => config.ExcludeRealEstateFromRemainder && p.InstrumentClass is (InstrumentClasses.Fii or InstrumentClasses.Reit);
+            bool ExcludedFromRemainder(PositionDto p) => config.ExcludedCategoryIds.Contains(p.AssetCategoryId) || IsExcludedRealEstate(p);
+            var eligible = positions.Where(p => !ExcludedFromRemainder(p)).ToList();
+            var excludedCategories = config.ExcludedCategoryIds.Concat(positions.GroupBy(p => p.AssetCategoryId)
+                .Where(group => group.All(IsExcludedRealEstate)).Select(group => group.Key)).ToHashSet();
             var basis = eligible.Sum(p => p.BaseCurrentValue!.Value);
             IReadOnlyList<AllocationRowDto> Rebase(string dimension, IReadOnlyList<AllocationRowDto> source, Func<PositionDto, int> key)
             {
@@ -120,7 +161,7 @@ namespace InvestmentTracker.Application.Strategies
                 {
                     var custom = bandOverrides.GetValueOrDefault((dimension, row.GroupId));
                     bandStatuses.Add(RebalancingBandCalculator.Evaluate(dimension, row, custom?.Tolerance ?? config.Tolerance, custom is not null,
-                        dimension == "category" && config.ExcludedCategoryIds.Contains(row.GroupId) ? "excluded" : "no-eligible"));
+                        dimension == "category" && excludedCategories.Contains(row.GroupId) ? "excluded" : "no-eligible"));
                 }
                 return included.Select(r =>
                 {
@@ -156,15 +197,27 @@ namespace InvestmentTracker.Application.Strategies
             else if (remaining > 0 && config.Remainder == "targets")
             {
                 if (!allocation.CategoryTargetsConfigured || !allocation.SectorTargetsConfigured)
-                    throw new InputValidationException("Configure metas válidas de categoria e setor entre os grupos elegíveis, ou escolha divisão igual/manter sem distribuição.");
-                rest = ContributionPlanCalculator.Calculate(simulation, remaining);
-                rows.AddRange(rest.Plan!.Rows.Select(r => r with { Key = "remainder-" + r.Key,
-                    GroupPriority = preferences.GetValueOrDefault((r.CategoryId, r.SectorId))?.Priority ?? 100 }));
-                unallocated += rest.Plan.Unallocated;
+                {
+                    if (!AssetContributionCalculator.CanCompare(original, config))
+                        throw new InputValidationException("Configure metas válidas de categoria e setor entre os grupos elegíveis, ou escolha divisão igual/manter sem distribuição.");
+                    unallocated += remaining;
+                    notes.Add("O plano por grupos ficou sem metas válidas entre as posições elegíveis.");
+                }
+                else
+                {
+                    rest = ContributionPlanCalculator.Calculate(simulation, remaining);
+                    rows.AddRange(rest.Plan!.Rows.Select(r => r with { Key = "remainder-" + r.Key,
+                        GroupPriority = preferences.GetValueOrDefault((r.CategoryId, r.SectorId))?.Priority ?? 100 }));
+                    unallocated += rest.Plan.Unallocated;
+                }
             }
             else if (config.Remainder == "equal") Distribute(remaining, eligible, "equal");
             else unallocated += remaining;
-            notes.Add("As exclusões afetam apenas a base do restante. Metas remanescentes são normalizadas proporcionalmente para 100%; categorias reservadas só deixam de receber o restante se forem excluídas.");
+            notes.Add("As exclusões afetam apenas a base do restante. Metas remanescentes são normalizadas proporcionalmente para 100%.");
+            if (config.ExcludeRealEstateFromRemainder)
+                notes.Add("FIIs e REITs identificados pelo tipo ficam fora do restante, mantendo sua elegibilidade para reservas e sua presença nos gráficos.");
+            if (AssetContributionCalculator.CanCompare(original, config))
+                notes.Add("A comparação por ativo avalia o restante após as reservas.");
             notes.Add("Percentuais das regras incidem sobre o aporte total. Moedas exibidas são alternativas de conversão, não valores adicionais a somar.");
             var plan = new ContributionJointPlanDto(rows, unallocated);
             var limited = (config.ConcentrationLimits?.Count ?? 0) > 0;

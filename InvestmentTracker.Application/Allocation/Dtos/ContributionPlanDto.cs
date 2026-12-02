@@ -17,6 +17,8 @@ namespace InvestmentTracker.Application.Allocation.Dtos
     {
         public int CategoryId { get; init; }
         public int SectorId { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? AssetId { get; init; }
         public string Stage { get; init; } = "remainder";
         public int RulePriority { get; init; } = 100;
         public int GroupPriority { get; init; } = 100;
@@ -44,6 +46,7 @@ namespace InvestmentTracker.Application.Allocation.Dtos
         public IReadOnlyList<string> StrategyNotes { get; init; } = [];
         public IReadOnlyList<ConcentrationStatusDto> Concentration { get; init; } = [];
         public bool PrioritiesApplied { get; init; }
+        public AssetContributionComparison? AssetComparison { get; init; }
         public IReadOnlyList<RuleFundingDto> RuleFunding { get; init; } = [];
         [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)]
         public decimal? EligibleBase { get; init; }

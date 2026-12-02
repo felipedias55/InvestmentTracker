@@ -44,6 +44,20 @@ html[data-theme='dark'] {
     primary-container: #253e5b, on-primary-container: #d5e5ff,
     surface: #1c232d, on-surface: #e6edf5, surface-container: #242d39,
     on-surface-variant: #bec9d7, outline: #8896a8));
+  @include mat.form-field-overrides((
+    select-option-text-color: var(--ink),
+    select-disabled-option-text-color: var(--button-disabled-text),
+  ));
+
+  // Native menus use a dark system color scheme as well as the Material field theme.
+  select :is(option, optgroup) {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  select :is(option, optgroup):disabled {
+    color: var(--button-disabled-text);
+  }
 }
 
 // Explicit product roles keep enabled actions distinct from disabled controls in both themes.

@@ -6,11 +6,17 @@ using InvestmentTracker.Domain.Entities;
 namespace InvestmentTracker.Application.Allocation.Tracking
 {
     public sealed record SaveContributionPlan(Guid RequestId, string Name, DateOnly From, DateOnly To,
-        ContributionPlanRequestDto Simulation, string ExpectedToken);
+        ContributionPlanRequestDto Simulation, string ExpectedToken)
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? PlanMode { get; init; }
+    }
     public sealed record ContributionPlanSnapshot(string Currency, ContributionPlanRequestDto Simulation,
         ContributionJointPlanDto Plan, IReadOnlyList<string> Notes)
     {
         public IReadOnlyList<RebalancingBandStatusDto> Bands { get; init; } = [];
+        public string? PlanMode { get; init; }
+        public AssetContributionComparison? AssetComparison { get; init; }
     }
     public sealed record LinkPurchase(int TradeId, string RowKey,
         [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? BaseAmount = null);
@@ -19,7 +25,10 @@ namespace InvestmentTracker.Application.Allocation.Tracking
     public sealed record PurchaseCandidate(int TradeId, DateOnly Date, string Ticker, string Currency, int CategoryId, int SectorId,
         [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal Amount,
         [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? BaseAmount,
-        bool Active);
+        bool Active)
+    {
+        public int AssetId { get; init; }
+    }
     public sealed record PurchasePage(IReadOnlyList<PurchaseCandidate> Items, int Total, int PageIndex, int PageSize);
     public sealed record TrackedPurchase(int Id, int TradeId, string RowKey, DateOnly Date, string Ticker, string Currency,
         [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal Amount,

@@ -40,6 +40,21 @@ namespace InvestmentTracker.Infrastructure.Persistence.Repositories
                 .Concat(preferences.Select(p => p.SectorId)).Concat(bands.Where(b => b.Dimension == "sector").Select(b => b.GroupId)).Distinct().ToList();
             if (await db.Sectors.CountAsync(s => sectors.Contains(s.Id), ct) != sectors.Count)
                 throw new InputValidationException("Setor inexistente na estratégia.");
+            var planningAssetIds = (request.Config.CompanyRules ?? []).SelectMany(rule => rule.AssetIds)
+                .Concat((request.Config.Watchlist ?? []).Select(entry => entry.AssetId))
+                .Concat((request.Config.PurchaseRanges ?? []).Select(range => range.AssetId)).Distinct().ToList();
+            if (planningAssetIds.Count > 0 && await db.Assets.CountAsync(
+                asset => planningAssetIds.Contains(asset.Id) && asset.AssetType.InstrumentClass == InstrumentClasses.General, ct) != planningAssetIds.Count)
+                throw new InputValidationException("Use ativos cadastrados com tipo geral nas metas por empresa e na lista de acompanhamento.");
+            if (request.Config.PurchaseRanges is { Count: > 0 } ranges)
+            {
+                var rangeIds = ranges.Select(range => range.AssetId).ToArray();
+                var currencies = await db.Assets.Where(asset => rangeIds.Contains(asset.Id))
+                    .Select(asset => new { asset.Id, asset.Currency.Code })
+                    .ToDictionaryAsync(asset => asset.Id, asset => asset.Code, ct);
+                if (ranges.Any(range => currencies[range.AssetId] != range.Currency))
+                    throw new InputValidationException("A moeda da faixa deve corresponder à moeda cadastrada para o ativo.");
+            }
             var row = new PortfolioStrategyRevision { PortfolioId = portfolioId, ProfileId = request.ProfileId, Revision = revision + 1,
                 CreatedAtUtc = clock.GetUtcNow().UtcDateTime, ConfigurationJson = JsonSerializer.Serialize(request.Config) };
             db.Add(row);

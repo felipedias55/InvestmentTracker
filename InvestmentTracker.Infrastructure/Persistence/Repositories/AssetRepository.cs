@@ -20,6 +20,10 @@ namespace InvestmentTracker.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<Asset>> GetForPlanningAsync(IReadOnlyList<int> assetIds, CancellationToken cancellationToken = default)
+            => await context.Assets.AsNoTracking().Where(asset => assetIds.Contains(asset.Id))
+                .Include(asset => asset.Currency).Include(asset => asset.AssetType).ToListAsync(cancellationToken);
+
         public async Task<Asset?> GetByIdAsync(
             int id,
             CancellationToken cancellationToken = default)

@@ -215,6 +215,7 @@ Abra `http://IP_DO_COMPUTADOR:65453`. O menu permanece acessível pelo botão fi
 - [Plano de tutorial guiado](docs/plano-tutorial-guiado.md).
 - [Plano de chatbot de ajuda](docs/plano-chatbot.md).
 - [Plano consolidado de Finanças pessoais](docs/plano-financas-pessoais.md).
+- [Plano futuro de Android para uso pessoal](docs/plano-android.md).
 - [Revisões futuras: simplificação de cadastros e análise independente de gastos](docs/revisao-cadastros-e-gastos.md).
 - [Metas, dashboard e aportes](docs/metas-dashboard-aportes.md).
 - [Simulador de aportes: como são escolhidos setor, categoria e moeda](docs/simulador-de-aportes.md).

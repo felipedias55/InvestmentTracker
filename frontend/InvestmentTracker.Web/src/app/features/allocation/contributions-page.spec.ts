@@ -25,6 +25,30 @@ describe('ContributionsPage', () => {
     http.expectOne('/api/portfolios/1/strategies').flush([]);
     fixture.detectChanges(); return fixture;
   }
+  it('compares the asset alternatives and clears them after a budget change', () => {
+    const f = initialize(), c = f.componentInstance;
+    c.form.controls.amount.setValue('500');
+    c.simulate();
+    http.expectOne('/api/portfolios/1/contribution-plan').flush({ ...response, assetComparison: {
+      budget: '100', reserved: '400', unallocatedReserve: '0', referenceDate: '2026-12-01', scenarios: [
+        { mode: 'groups', allocated: '100', unallocated: '0', groups: [], assets: [] },
+        { mode: 'holdings', allocated: '0', unallocated: '100', groups: [], assets: [] },
+        { mode: 'watchlist', allocated: '75', unallocated: '25', groups: [], assets: [{
+          assetId: 4, ticker: 'NOVO3', currency: 'BRL', isNew: true, decision: 'start', reason: 'Categoria e setor abaixo da meta.',
+          amount: '75', currencyAmount: '75', staleRate: false, priceStatus: null, currentCompanyWeight: 0,
+          projectedCompanyWeight: 0.04, targetCompanyWeight: 0.05, maximumCompanyWeight: 0.10 }] }]
+    } });
+    f.detectChanges();
+    const report = f.nativeElement.querySelector('app-asset-contribution-report');
+    expect(report.textContent).toContain('Posições atuais');
+    const switcher = [...report.querySelectorAll('mat-button-toggle button')].find(element => (element as HTMLElement).textContent?.includes('Com candidatas')) as HTMLElement;
+    switcher.click();
+    f.detectChanges();
+    expect(report.textContent).toContain('NOVO3 · Iniciar posição');
+    c.form.controls.amount.setValue('600');
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('app-asset-contribution-report')).toBeNull();
+  });
   it('shows band diagnostics returned by the server and clears them when the contribution changes', () => {
     const f = initialize(), c = f.componentInstance; c.form.controls.amount.setValue('100'); c.simulate();
     http.expectOne('/api/portfolios/1/contribution-plan').flush({ ...response, bands: [{ dimension: 'category', groupId: 1, name: 'Ações', state: 'within', hasOverride: false, tolerancePoints: '5', currentPercentage: '50', targetPercentage: '50', lowerPercentage: '45', upperPercentage: '55', requestedRemainder: '0', suggestedRemainder: '0', reservedContribution: '0', reason: 'Dentro da faixa.' }] });

@@ -40,18 +40,26 @@ describe('QuoteBatchPanel', () => {
     expect(retry.request.body).toEqual(body); retry.flush(null);
   });
   it('previews quotes without saving and includes source only while the fetched price is unchanged', () => {
-    const component = initialize().componentInstance;
+    const fixture = initialize(), component = fixture.componentInstance;
     component.fetchQuotes();
     const preview = http.expectOne('/api/portfolios/1/quotes/preview');
     expect(preview.request.body).toEqual({ positionIds: [1] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=progressbar]').getAttribute('aria-label')).toBe('Consulta de cotações em andamento');
     preview.flush([{ positionId: 1, quote: { provider: 'Alpha Vantage', price: '30.1234', date: '2026-10-06', message: 'Fechamento' } }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=progressbar]')).toBeNull();
     expect(component.prices()[1]).toBe('30,1234');
     http.expectNone('/api/portfolios/1/quotes');
     component.review.set(true); component.save();
     const save = http.expectOne('/api/portfolios/1/quotes');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=progressbar]').getAttribute('aria-label')).toBe('Salvamento de cotações em andamento');
     expect(save.request.body.items[0].source).toBe('Alpha Vantage');
     expect(save.request.body.items[0].quoteDate).toBe('2026-10-06');
     save.flush(null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=progressbar]')).toBeNull();
     component.setPrice(1, '31');
     expect(component.quotes()[1]).toBeUndefined();
   });

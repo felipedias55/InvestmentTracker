@@ -16,7 +16,8 @@ namespace InvestmentTracker.Application.Allocation.Tracking
         {
             if (request.RequestId == Guid.Empty || string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 100
                 || request.From < new DateOnly(1900, 1, 1) || request.To > new DateOnly(2100, 12, 31) || request.From > request.To
-                || request.Simulation is null || string.IsNullOrEmpty(request.ExpectedToken) || request.ExpectedToken.Length != 64)
+                || request.Simulation is null || string.IsNullOrEmpty(request.ExpectedToken) || request.ExpectedToken.Length != 64
+                || request.PlanMode is not (null or "groups" or "holdings" or "watchlist"))
                 throw new InputValidationException("Informe nome, período válido e simule o aporte antes de salvar o plano.");
             var id = await repository.SaveAsync(portfolioId, request, async () =>
             {
@@ -24,9 +25,14 @@ namespace InvestmentTracker.Application.Allocation.Tracking
                     ?? throw new ResourceConflictException("A carteira não está disponível.");
                 if (ContributionTrackingCalculator.Token(simulation) != request.ExpectedToken)
                     throw new ResourceConflictException("A simulação mudou. Simule novamente e confira o plano antes de salvar.");
-                if (simulation.Plan is null) throw new InputValidationException("A simulação não possui um plano conjunto.");
+                var selected = ContributionTrackingCalculator.SelectPlan(simulation, request.PlanMode);
                 return new ContributionPlanSnapshot(simulation.Dashboard.Summary.Portfolio.BaseCurrencyCode,
-                    request.Simulation, simulation.Plan, simulation.StrategyNotes) { Bands = simulation.Bands };
+                    request.Simulation, selected, simulation.StrategyNotes)
+                {
+                    Bands = request.PlanMode is null or "groups" ? simulation.Bands : [],
+                    AssetComparison = simulation.AssetComparison,
+                    PlanMode = request.PlanMode
+                };
             }, ct);
             return id.HasValue ? await ReadAsync(portfolioId, id.Value, ct) : null;
         }

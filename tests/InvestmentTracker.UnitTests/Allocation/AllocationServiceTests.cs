@@ -16,7 +16,9 @@ namespace InvestmentTracker.UnitTests.Allocation
         private readonly Mock<IAllocationRepository> _repository = new();
         private readonly Mock<IPortfolioRepository> _portfolios = new();
         private readonly Mock<IPortfolioService> _summary = new();
-        private AllocationService Service => new(_repository.Object, _portfolios.Object, _summary.Object, Mock.Of<IExternalAssetService>());
+        private AllocationService Service => new(_repository.Object, _portfolios.Object, _summary.Object, Mock.Of<IExternalAssetService>(),
+            Mock.Of<InvestmentTracker.Application.Assets.Interfaces.IAssetRepository>(),
+            Mock.Of<InvestmentTracker.Application.ExchangeRates.Interfaces.IExchangeRateService>(), TimeProvider.System);
 
         public AllocationServiceTests()
         {

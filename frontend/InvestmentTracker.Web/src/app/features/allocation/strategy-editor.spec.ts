@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
+import { AssetPlanningEditor } from './asset-planning-editor';
+import { Position } from '../portfolio/portfolio.service';
 import { StrategyEditor, strategyModels } from './strategy-editor';
 
 describe('StrategyEditor', () => {
@@ -15,6 +18,52 @@ describe('StrategyEditor', () => {
     f.componentRef.setInput('portfolioId', 1); f.componentRef.setInput('currency', 'BRL'); f.detectChanges();
     http.expectOne('/api/portfolios/1/strategies').flush([]); f.detectChanges(); return f;
   }
+  it('saves company weights and an approved candidate in the strategy revision', () => {
+    const f = create(), c = f.componentInstance;
+    c.enabled.set(true);
+    c.open.set(true);
+    f.detectChanges();
+
+    c.excludeRealEstateFromRemainder.set(true);
+    c.companyRules.set([{ assetIds: [1, 2], targetPercentage: '10', tolerance: '1', maximumPercentage: '12' }]);
+    c.watchlist.set([{ assetId: 3, approved: true, minimumEntryAmount: '1.000,25' }]);
+    expect(c.valid()).toBe(true);
+    c.save();
+
+    const request = http.expectOne('/api/portfolios/1/strategies');
+    expect(request.request.body.config.companyRules).toEqual([{ assetIds: [1, 2], targetPercentage: '10', tolerance: '1', maximumPercentage: '12' }]);
+    expect(request.request.body.config.watchlist).toEqual([{ assetId: 3, approved: true, minimumEntryAmount: '1000.25' }]);
+    expect(request.request.body.config.excludeRealEstateFromRemainder).toBe(true);
+    request.flush({ profileId: request.request.body.profileId, revision: 1, config: request.request.body.config });
+    expect(c.watchlist()[0].minimumEntryAmount).toBe('1.000,25');
+    c.companyRules.set([{ assetIds: [1], targetPercentage: '13', tolerance: '1', maximumPercentage: '12' }]);
+    expect(c.valid()).toBe(false);
+    c.preset('custom');
+    expect(c.config().watchlist).toEqual([]);
+    expect(c.config().excludeRealEstateFromRemainder).toBe(false);
+  });
+  it('shows the combined weight of company tickers and offers unowned general assets as candidates', () => {
+    const f = create(), c = f.componentInstance;
+    const position = (assetId: number, baseCurrentValue: string, instrumentClass = 'general') =>
+      ({ assetId, quantity: '1', baseCurrentValue, instrumentClass } as Position);
+    f.componentRef.setInput('positions', [position(1, '200'), position(2, '100'), position(3, '700'), position(4, '500', 'reit')]);
+    c.enabled.set(true);
+    c.open.set(true);
+    f.detectChanges();
+    const editor = f.debugElement.query(By.directive(AssetPlanningEditor)).componentInstance as AssetPlanningEditor;
+    editor.loadCatalog(true);
+    http.expectOne('/api/assets').flush([1, 2, 3, 4, 5].map(id => ({ id, ticker: 'TEST' + id, assetTypeId: id === 4 ? 2 : 1 })));
+    http.expectOne('/api/asset-types').flush([{ id: 1, instrumentClass: 'general' }, { id: 2, instrumentClass: 'reit' }]);
+    http.expectOne('/api/currencies').flush([{ id: 1, code: 'BRL' }]);
+    expect(editor.currentWeight([1, 2])).toBe('30,00%');
+    expect(editor.watchlistChoices().map(asset => asset.id)).toEqual([5]);
+    editor.addRule(1);
+    f.detectChanges();
+    editor.link(editor.companyRules()[0], 2);
+    editor.addEntry(5);
+    expect(c.companyRules()[0].assetIds).toEqual([1, 2]);
+    expect(c.watchlist()[0]).toEqual({ assetId: 5, approved: false, minimumEntryAmount: '' });
+  });
   it('saves specific bands as decimal fractions and keeps explicit zero distinct from blank', () => {
     const c = create().componentInstance; c.enabled.set(true); c.preset('bands');
     c.band('category', 1, '3,25'); c.band('sector', 2, '0'); c.bandQuery.set('outro filtro'); c.bandPage.set(9);

@@ -70,6 +70,9 @@ test('faixas específicas e diagnósticos mantêm busca, paginação e privacida
     if (path === '/api/portfolios') return route.fulfill({ json: [testPortfolio] });
     if (path.endsWith('/dashboard')) return route.fulfill({ json: d });
     if (path.endsWith('/strategies')) return route.fulfill({ json: [{ profileId: 'bands', revision: 1, config: strategy }] });
+    if (path === '/api/assets') return route.fulfill({ json: [{ id: 99, name: 'Ativo fictício', ticker: 'TEST3', assetTypeId: 1, currencyId: 1 }] });
+    if (path === '/api/asset-types') return route.fulfill({ json: [{ id: 1, instrumentClass: 'general' }] });
+    if (path === '/api/currencies') return route.fulfill({ json: [{ id: 1, code: 'BRL' }] });
     if (path.endsWith('/contribution-plan')) { expect(route.request().postDataJSON().strategy.bands).toEqual([{ dimension: 'category', groupId: 1, tolerance: '0.0300' }, { dimension: 'sector', groupId: 1, tolerance: '0.0000' }]); return route.fulfill({ json: { dashboard: d, category: null, sector: null, plan: { rows: [], unallocated: '100' }, bands: diagnostics } }); }
     throw new Error('Unexpected request: ' + path);
   });
@@ -79,6 +82,19 @@ test('faixas específicas e diagnósticos mantêm busca, paginação e privacida
   await expect(modal.getByRole('textbox', { name: 'Tolerância de setor Tecnologia', exact: true })).toHaveValue('0,00');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await modal.screenshot({ path: info.outputPath('specific-bands-editor.png') });
+  if (info.project.name.endsWith('-escuro')) {
+    await modal.getByText('Metas por empresa e lista de acompanhamento', { exact: true }).click();
+    const companySelect = modal.getByRole('combobox', { name: 'Adicionar regra por empresa', exact: true });
+    await expect(companySelect).toBeEnabled();
+    await companySelect.press('Enter');
+    const listbox = page.getByRole('listbox');
+    const option = listbox.getByRole('option', { name: 'TEST3 · Ativo fictício', exact: true });
+    await expect(option).toBeVisible();
+    await expect(option).toHaveCSS('color', 'rgb(230, 237, 245)');
+    await expect(listbox).toHaveCSS('background-color', 'rgb(36, 45, 57)');
+    await page.keyboard.press('Escape');
+    await expect(listbox).toHaveCount(0);
+  }
   await modal.getByRole('button', { name: 'Concluir configuração', exact: true }).click(); await page.locator('#contribution-amount').fill('100');
   await page.getByRole('button', { name: 'Simular aporte', exact: true }).click(); const report = page.locator('.band-result');
   await expect(report).toContainText('Faixa: 47% a 53%'); await expect(report).toContainText('Após limites: BRL 40,00');
@@ -684,6 +700,8 @@ test('carteira Material mantém paginação, filtros e escopo das cotações', a
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   const positions = Array.from({ length: 32 }, (_, i) => ({ id: i + 1, assetId: i + 1, ticker: `TEST${String(i).padStart(2, '0')}`, name: 'Ativo fictício para validação', currencyCode: 'BRL', quantity: '10', investedAmount: '1000', currentValue: '1200', income: '50', baseInvestedAmount: '1000', baseCurrentValue: '1200', baseIncome: '50', exchangeRate: '1', rateDate: '2026-10-20', updatedOn: '2026-10-20', isStale: false, isFallback: false, assetCategoryName: 'Ações Brasil', sectorName: 'Tecnologia', pricePerformance: { averagePrice: '100', unitPrice: '120', variation: '0.2' } }));
   let queried: number[] = [];
+  let finishQuotePreview!: () => void;
+  const quotePreview = new Promise<void>(resolve => { finishQuotePreview = resolve; });
   let savedPosition: unknown;
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -694,6 +712,7 @@ test('carteira Material mantém paginação, filtros e escopo das cotações', a
     }
     if (path.endsWith('/quotes/preview')) {
       queried = route.request().postDataJSON().positionIds;
+      await quotePreview;
       await route.fulfill({ json: queried.map(positionId => ({ positionId, quote: { provider: 'brapi', price: null, date: null, message: 'Resposta fictícia', requested: false } })) }); return;
     }
     const responses: Record<string, unknown> = {
@@ -714,6 +733,11 @@ test('carteira Material mantém paginação, filtros e escopo das cotações', a
   });
   await page.goto('/portfolio');
   await expect(page.locator('tr.position-card')).toHaveCount(10);
+  if (info.project.name.endsWith('-escuro')) {
+    const option = page.locator('#portfolio-select option').first();
+    await expect(option).toHaveCSS('color', 'rgb(230, 237, 245)');
+    await expect(option).toHaveCSS('background-color', 'rgb(28, 35, 45)');
+  }
   await page.locator('#position-search').fill('TEST');
   await page.getByRole('button', { name: 'Próxima página', exact: true }).click();
   await expect(page.locator('tr.position-card')).toHaveCount(10);
@@ -762,7 +786,13 @@ test('carteira Material mantém paginação, filtros e escopo das cotações', a
   await page.getByRole('button', { name: 'Atualizar cotações dos 32 resultados filtrados', exact: true }).click();
   await expect(page.locator('#quote-query-scope')).toContainText('próxima consulta enviará 32 posições');
   await page.getByRole('button', { name: 'Buscar cotações', exact: true }).click();
-  await expect.poll(() => queried.length).toBe(32);
+  const progress = page.getByRole('progressbar', { name: 'Consulta de cotações em andamento', exact: true });
+  try {
+    await expect(progress).toBeVisible();
+    await expect.poll(() => queried.length).toBe(32);
+  } finally { finishQuotePreview(); }
+  await expect(progress).toHaveCount(0);
+  await expect(page.getByText('0 consultas enviadas', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Fechar edição', exact: true }).click();
   await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
   await expect(page.locator('.totals')).toContainText('••••••');

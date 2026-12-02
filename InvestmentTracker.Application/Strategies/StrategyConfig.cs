@@ -18,7 +18,27 @@ namespace InvestmentTracker.Application.Strategies
         IReadOnlyList<ConcentrationLimit>? ConcentrationLimits = null,
         bool UsePriorities = false,
         IReadOnlyList<StrategyGroupPreference>? GroupPreferences = null,
-        IReadOnlyList<RebalancingBand>? Bands = null);
+        IReadOnlyList<RebalancingBand>? Bands = null)
+    {
+        public bool ExcludeRealEstateFromRemainder { get; init; }
+        public IReadOnlyList<CompanyAllocationRule>? CompanyRules { get; init; }
+        public IReadOnlyList<StrategyWatchlistEntry>? Watchlist { get; init; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<AssetPurchaseRange>? PurchaseRanges { get; init; }
+    }
+    public sealed record CompanyAllocationRule(
+        IReadOnlyList<int> AssetIds,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? TargetPercentage,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? Tolerance,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? MaximumPercentage);
+    public sealed record StrategyWatchlistEntry(int AssetId, bool Approved,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? MinimumEntryAmount);
+    public sealed record AssetPurchaseRange(int AssetId, string Currency,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? MinimumPrice,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal MaximumPrice,
+        DateOnly? ReviewBy,
+        [property: JsonNumberHandling(JsonNumberHandling.AllowReadingFromString | JsonNumberHandling.WriteAsString)] decimal? ObservedPrice,
+        DateOnly? ObservedOn);
     public sealed record SavedStrategy(Guid ProfileId, int Revision, DateTime CreatedAtUtc, StrategyConfig Config);
     public sealed record SaveStrategy(Guid ProfileId, int ExpectedRevision, StrategyConfig Config);
     public interface IStrategyRepository

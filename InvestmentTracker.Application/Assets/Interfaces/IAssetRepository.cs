@@ -13,6 +13,7 @@ namespace InvestmentTracker.Application.Assets.Interfaces
         Task<Asset?> GetByIdAsync(
             int id,
             CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<Asset>> GetForPlanningAsync(IReadOnlyList<int> assetIds, CancellationToken cancellationToken = default);
 
         Task<bool> ExistsByTickerAsync(
             string ticker,
