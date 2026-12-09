@@ -80,10 +80,10 @@
   <section class="panel list">
     <mat-form-field appearance="outline"><mat-label>Buscar cadastro</mat-label><input matInput id="registration-search" type="search" placeholder="Digite nome ou código" [value]="query()" (input)="search($any($event.target).value)" /></mat-form-field>
     <div class="registration-filters">
-      <mat-form-field appearance="outline"><mat-label>Categoria</mat-label><select matNativeControl [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value); pageIndex.set(0)">
+      <mat-form-field appearance="outline" floatLabel="always"><mat-label>Categoria</mat-label><select matNativeControl [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value); pageIndex.set(0)">
         <option value="">Todas</option>@for (c of references()['asset-categories'] || []; track c.id) { <option [value]="c.id" [selected]="'' + (categoryFilter()) === '' + (c.id)">{{ c.name }}</option> }
       </select></mat-form-field>
-      <mat-form-field appearance="outline"><mat-label>Setor</mat-label><select matNativeControl [value]="sectorFilter()" (change)="sectorFilter.set($any($event.target).value); pageIndex.set(0)">
+      <mat-form-field appearance="outline" floatLabel="always"><mat-label>Setor</mat-label><select matNativeControl [value]="sectorFilter()" (change)="sectorFilter.set($any($event.target).value); pageIndex.set(0)">
         <option value="">Todos</option>@for (c of references()['sectors'] || []; track c.id) { <option [value]="c.id" [selected]="'' + (sectorFilter()) === '' + (c.id)">{{ c.name }}</option> }
       </select></mat-form-field>
       <button mat-stroked-button (click)="categoryFilter.set(''); sectorFilter.set(''); search('')">Limpar filtros</button>

@@ -1174,7 +1174,14 @@ test('cadastros e patrimônio preservam contexto, totais e formulários no deskt
   await expect(page.getByRole('heading', { name: 'Ativos', exact: true })).toBeVisible();
   await expect(page.locator('app-list-paginator')).toContainText('11–11 de 11');
   await expect(page.getByLabel('Categoria', { exact: true })).toHaveValue('1');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(scrollBeforeLeaving, 0);
+  // Success notices are transient, so the restored page may be shorter than before navigation.
+  await expect.poll(() => page.evaluate(target => Math.abs(window.scrollY - Math.min(target,
+    Math.max(0, document.documentElement.scrollHeight - window.innerHeight))), scrollBeforeLeaving)).toBeLessThan(0.5);
+  const restoredCategoryLabel = await page.getByLabel('Categoria', { exact: true }).evaluate(select => ({
+    labelBottom: select.closest('mat-form-field')!.querySelector('mat-label')!.getBoundingClientRect().bottom,
+    controlTop: select.getBoundingClientRect().top,
+  }));
+  expect(restoredCategoryLabel.labelBottom).toBeLessThanOrEqual(restoredCategoryLabel.controlTop);
   await page.getByRole('button', { name: 'Editar TEST10', exact: true }).click();
   await editor.getByLabel('Nome', { exact: true }).fill('Alteração a descartar');
   await editor.getByRole('button', { name: 'Cancelar', exact: true }).click();
