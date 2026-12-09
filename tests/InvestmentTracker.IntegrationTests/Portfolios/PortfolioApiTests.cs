@@ -40,6 +40,21 @@ namespace InvestmentTracker.IntegrationTests.Portfolios
         }
 
         [Fact]
+        public async Task Summary_ShouldExposeIncomeAndCombinedPercentagesInOriginalCurrency()
+        {
+            var (id, asset, _) = await SeedAsync();
+            using var factory = fixture.ApiFactory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<IExchangeRateProvider>(new Provider(true))));
+            using var client = factory.CreateClient();
+            (await client.PostAsJsonAsync($"/api/portfolios/{id}/assets", new SavePositionDto(asset.Id, 10, 200, 230, 40))).EnsureSuccessStatusCode();
+            var position = Assert.Single((await client.GetFromJsonAsync<PortfolioSummaryDto>($"/api/portfolios/{id}"))!.Positions);
+            Assert.Equal(.15m, position.PricePerformance!.Variation);
+            Assert.Equal(.2m, position.ReturnPerformance!.IncomeRatio);
+            Assert.Equal(.35m, position.ReturnPerformance.CombinedRatio);
+            Assert.Equal(200m, position.InvestedAmount);
+            Assert.Equal(40m, position.Income);
+        }
+
+        [Fact]
         public async Task Positions_ShouldPersistOriginalValuesConvertAndSupportEditingAndRemoval()
         {
             var (id, asset, brlId) = await SeedAsync();

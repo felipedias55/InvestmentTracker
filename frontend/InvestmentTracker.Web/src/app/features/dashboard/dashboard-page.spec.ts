@@ -110,7 +110,7 @@ describe('DashboardPage', () => {
     const move: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-label="Mover Distribuição por categoria para baixo"]');
     move.click();
     fixture.detectChanges();
-    expect(component.order()).toEqual(['sectors', 'categories', 'countries', 'evolution', 'income', 'highlights', 'movements']);
+    expect(component.order()).toEqual(['sectors', 'categories', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance']);
     const toggle: HTMLButtonElement = fixture.nativeElement.querySelector('[aria-controls="chart-categories"]');
     toggle.click();
     fixture.detectChanges();
@@ -129,15 +129,15 @@ describe('DashboardPage', () => {
     localStorage.setItem('investment-tracker.dashboard.v1.1', '{invalid');
     const fixture = initialize();
     const component = fixture.componentInstance;
-    expect(component.order()).toEqual(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements']);
+    expect(component.order()).toEqual(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance']);
     localStorage.setItem('investment-tracker.dashboard.v1.1', JSON.stringify({ order: ['countries', 'countries', 'unknown'], collapsed: ['unknown', 'sectors'] }));
     component.select(1);
     http.expectOne('/api/portfolios/1/dashboard').flush(testDashboard);
-    expect(component.order()).toEqual(['countries', 'categories', 'sectors', 'evolution', 'income', 'highlights', 'movements']);
+    expect(component.order()).toEqual(['countries', 'categories', 'sectors', 'evolution', 'income', 'highlights', 'movements', 'performance']);
     expect(component.collapsed()).toEqual(['sectors', 'movements']);
     component.resetLayout();
     expect(component.collapsed()).toEqual(['movements']);
-    expect(component.order()).toEqual(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements']);
+    expect(component.order()).toEqual(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance']);
   });
 
   it('persists sizes and drag order, restores them and isolates portfolios', () => {
@@ -146,7 +146,7 @@ describe('DashboardPage', () => {
     component.dragged.set('countries');
     component.dropChart({ preventDefault() {} } as DragEvent, 'categories');
     component.setSize('countries', 'wide');
-    expect(component.order()).toEqual(['countries', 'categories', 'sectors', 'evolution', 'income', 'highlights', 'movements']);
+    expect(component.order()).toEqual(['countries', 'categories', 'sectors', 'evolution', 'income', 'highlights', 'movements', 'performance']);
     expect(component.dragged()).toBeNull();
     component.select(1);
     http.expectOne('/api/portfolios/1/dashboard').flush(testDashboard);

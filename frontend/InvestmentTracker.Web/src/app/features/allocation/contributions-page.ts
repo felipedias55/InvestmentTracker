@@ -1,4 +1,5 @@
 import { SectionLink } from '../../shared/section-link';
+import { PositionPerformance } from '../../shared/position-performance';
 import { RebalancingBandReport } from './rebalancing-band-report';
 import { AssetContributionReport } from './asset-contribution-report';
 import { RebalancingBandStatus } from './allocation.service';
@@ -36,7 +37,7 @@ import {
     ReactiveFormsModule,
 
     PercentPipe,
-    RouterLink, ContributionTracking, RebalancingBandReport, AssetContributionReport,
+    RouterLink, ContributionTracking, RebalancingBandReport, AssetContributionReport, PositionPerformance,
   ],
   templateUrl: './contributions-page.html',
   styleUrl: './contributions-page.css',

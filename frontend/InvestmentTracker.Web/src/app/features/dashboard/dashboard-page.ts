@@ -1,4 +1,5 @@
 import { SectionLink } from '../../shared/section-link';
+import { PositionPerformance } from '../../shared/position-performance';
 import { rememberContext } from '../../shared/page-context';
 import { AppIcon } from '../../shared/app-icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,7 +24,7 @@ import { apiError } from '../../core/services/api-error';
 @Component({
   standalone: true,
   selector: 'app-dashboard-page',
-  imports: [SectionLink, AppIcon, MatButtonModule, MatFormFieldModule, MatInputModule, DashboardSummary, DashboardMovements, DashboardAnalysis, CurrencyPipe, PortfolioPicker, AllocationTable, DatePipe, RouterLink],
+  imports: [PositionPerformance, SectionLink, AppIcon, MatButtonModule, MatFormFieldModule, MatInputModule, DashboardSummary, DashboardMovements, DashboardAnalysis, CurrencyPipe, PortfolioPicker, AllocationTable, DatePipe, RouterLink],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
 
@@ -54,13 +55,13 @@ export class DashboardPage {
   readonly query = signal('');
   readonly status = signal('all');
   readonly sort = signal('value');
-  readonly order = signal<ChartId[]>(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements']);
+  readonly order = signal<ChartId[]>(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance']);
   readonly collapsed = signal<ChartId[]>(['movements']);
   readonly announcement = signal('');
   readonly organizing = signal(false);
   readonly dragged = signal<ChartId | null>(null);
   readonly dropTarget = signal<ChartId | null>(null);
-  readonly sizes = signal<Record<ChartId, string>>({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium' });
+  readonly sizes = signal<Record<ChartId, string>>({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium', performance: 'wide' });
   setSize(id: ChartId, size: string) {
     if (!['compact', 'medium', 'wide'].includes(size)) return;
     this.sizes.update(sizes => ({ ...sizes, [id]: size })); this.saveLayout();
@@ -131,16 +132,16 @@ export class DashboardPage {
     if (type !== 'bars' && type !== 'donut') return;
     this.chartTypes.update(types => ({ ...types, [id]: type })); this.saveLayout();
   }
-  readonly titles = { categories: 'Distribuição por categoria', sectors: 'Distribuição por setor', countries: 'Distribuição por país', evolution: 'Evolução patrimonial', income: 'Proventos por período', highlights: 'Destaques dos ativos', movements: 'Movimentações recentes' };
+  readonly titles = { categories: 'Distribuição por categoria', sectors: 'Distribuição por setor', countries: 'Distribuição por país', evolution: 'Evolução patrimonial', income: 'Proventos por período', highlights: 'Destaques dos ativos', movements: 'Movimentações recentes', performance: 'Preço e proventos das posições' };
   private storageKey() { return `investment-tracker.dashboard.v1.${this.portfolioId()}`; }
   private saveLayout() {
     try { localStorage.setItem(this.storageKey(), JSON.stringify({ order: this.order(), collapsed: this.collapsed(), types: this.chartTypes(), sizes: this.sizes() })); } catch { /* Preferences remain available for this session. */ }
   }
   resetLayout() {
     this.endDrag();
-    this.sizes.set({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium' });
+    this.sizes.set({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium', performance: 'wide' });
     this.chartTypes.set({ categories: 'donut', sectors: 'bars', countries: 'donut' });
-    this.order.set(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements']);
+    this.order.set(['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance']);
     this.collapsed.set(['movements']);
     this.saveLayout();
   }
@@ -175,10 +176,10 @@ export class DashboardPage {
   select(id: number) {
     this.context.save();
     this.endDrag(); this.organizing.set(false);
-    this.sizes.set({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium' });
+    this.sizes.set({ categories: 'medium', sectors: 'medium', countries: 'compact', evolution: 'wide', income: 'medium', highlights: 'medium', movements: 'medium', performance: 'wide' });
     this.portfolioId.set(id);
     this.clearFilters();
-    const defaults: ChartId[] = ['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements'];
+    const defaults: ChartId[] = ['categories', 'sectors', 'countries', 'evolution', 'income', 'highlights', 'movements', 'performance'];
     this.order.set(defaults);
     this.collapsed.set(['movements']);
     try {
@@ -222,4 +223,4 @@ export class DashboardPage {
 }
 
 type AllocationChartId = 'categories' | 'sectors' | 'countries';
-type ChartId = AllocationChartId | 'evolution' | 'income' | 'highlights' | 'movements';
+type ChartId = AllocationChartId | 'evolution' | 'income' | 'highlights' | 'movements' | 'performance';

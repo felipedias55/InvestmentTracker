@@ -44,7 +44,8 @@ describe('ContributionsPage', () => {
     const switcher = [...report.querySelectorAll('mat-button-toggle button')].find(element => (element as HTMLElement).textContent?.includes('Com candidatas')) as HTMLElement;
     switcher.click();
     f.detectChanges();
-    expect(report.textContent).toContain('NOVO3 · Iniciar posição');
+    expect(report.querySelector('app-asset-identity').textContent).toContain('NOVO3');
+    expect(report.textContent).toContain('Iniciar posição');
     c.form.controls.amount.setValue('600');
     f.detectChanges();
     expect(f.nativeElement.querySelector('app-asset-contribution-report')).toBeNull();

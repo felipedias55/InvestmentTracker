@@ -20,9 +20,11 @@ export interface PositionInput {
   income: string;
 }
 export interface PricePerformance { averagePrice: string | null; unitPrice: string | null; variation: string | null; }
+export interface ReturnPerformance { incomeRatio: string | null; combinedRatio: string | null; }
 export interface Position extends PositionInput {
   imageVersion?: string | null;
   pricePerformance?: PricePerformance | null;
+  returnPerformance?: ReturnPerformance | null;
   assetCategoryId?: number;
   sectorId?: number;
   assetTypeName?: string;

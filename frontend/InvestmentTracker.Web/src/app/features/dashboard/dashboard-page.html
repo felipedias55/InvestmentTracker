@@ -161,6 +161,8 @@
         } @else {
           <app-allocation-table class="dashboard-distribution" [compact]="true" [title]="titles[id]" [rows]="filteredRows(id)" [currency]="d.summary.portfolio.baseCurrencyCode" [showTargets]="id !== 'countries'" [visual]="true" [chartType]="chartTypes()[id]" />
         }
+        } @else if (id === 'performance') {
+          <app-position-performance [positions]="d.summary.positions" [embedded]="true" />
         } @else if (id === 'movements') {
           <app-dashboard-movements [portfolioId]="portfolioId()!" [active]="!collapsed().includes(id)" />
         } @else {

@@ -79,6 +79,7 @@ namespace InvestmentTracker.Application.Portfolios.Services
                 {
                     UpdatedOn = p.UpdatedOn, Income = p.Income, BaseIncome = quote is null ? null : p.Income * quote.Rate, ImageVersion = p.Asset.ImageVersion,
                     PricePerformance = PositionPricePerformance.Calculate(p.Quantity, p.InvestedAmount, p.CurrentValue),
+                    ReturnPerformance = PositionReturnPerformance.Calculate(p.Quantity, p.InvestedAmount, p.CurrentValue, p.Income),
                     AssetTypeId = p.Asset.AssetTypeId, AssetTypeName = p.Asset.AssetType?.Name ?? string.Empty,
                     InstrumentClass = p.Asset.AssetType?.InstrumentClass ?? InstrumentClasses.Unclassified,
                     IsRealEstateSector = p.Asset.Sector?.IsRealEstate ?? false,

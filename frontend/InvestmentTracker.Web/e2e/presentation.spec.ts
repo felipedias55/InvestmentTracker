@@ -507,7 +507,7 @@ test('gráficos, filtros e privacidade permanecem legíveis em todas as telas', 
   await expect(recent).toContainText('Estornado por #2');
   await page.screenshot({ path: info.outputPath('dashboard-analysis.png'), fullPage: true });
   await page.getByRole('button', { name: 'Organizar dashboard', exact: true }).click();
-  await expect(page.locator('.chart-organization')).toHaveCount(7);
+  await expect(page.locator('.chart-organization')).toHaveCount(8);
   await expect(page.locator('.chart-controls .drag-handle')).toHaveCount(0);
   await expect(page.locator('.chart-card').first().locator('[data-move="up"]')).toBeDisabled();
   await expect(page.locator('.chart-card').last().locator('[data-move="down"]')).toBeDisabled();
@@ -529,7 +529,7 @@ test('gráficos, filtros e privacidade permanecem legíveis em todas as telas', 
     await expect(page.locator('.chart-card.dragging')).toHaveCount(0);
     expect(await page.locator('.chart-card').evaluateAll(cards => cards.map(card => card.getAttribute('data-chart-id')))).toEqual(beforeCancel);
     for (const card of await page.locator('.chart-card').all()) { const close = card.getByRole('button', { name: 'Recolher', exact: true }); if (await close.count()) await close.click(); }
-    await page.locator('.dashboard-grid').scrollIntoViewIfNeeded();
+    await page.locator('.chart-card').first().scrollIntoViewIfNeeded();
     await page.getByRole('button', { name: 'Arrastar Distribuição por país', exact: true }).dragTo(page.locator('.chart-card').first().locator('.chart-heading'), { targetPosition: { x: 15, y: 15 } });
   } else {
     await page.getByRole('button', { name: 'Mover Distribuição por país para cima', exact: true }).click();
@@ -590,7 +590,7 @@ test('gráficos, filtros e privacidade permanecem legíveis em todas as telas', 
 
 test('simulador reúne gráficos, plano em moeda original e marcas temporárias', async ({ page }, info) => {
   const writes: string[] = [];
-  const positions = [{ assetCategoryId: 2, sectorId: 3, assetCategoryName: 'Ações EUA', sectorName: 'Consumo', currencyCode: 'USD', quantity: '10', exchangeRate: '5', rateDate: '2026-10-06', isStale: false, isFallback: false }];
+  const positions = [{ id: 1, assetId: 1, ticker: 'TESTUS', name: 'Empresa americana de exemplo', investedAmount: '100', currentValue: '120', income: '5', instrumentClass: 'general', assetCategoryId: 2, sectorId: 3, assetCategoryName: 'Ações EUA', sectorName: 'Consumo', currencyCode: 'USD', quantity: '10', exchangeRate: '5', rateDate: '2026-10-06', isStale: false, isFallback: false }];
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (route.request().method() !== 'GET') writes.push(path);
@@ -640,6 +640,7 @@ test('simulador reúne gráficos, plano em moeda original e marcas temporárias'
   await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
   await expect(page.locator('.joint-plan')).not.toContainText('20,00');
   await page.getByRole('button', { name: 'Mostrar valores', exact: true }).click();
+  await page.getByText('Distribuição por categorias e setores', { exact: true }).click();
   await page.screenshot({ path: info.outputPath('contributions.png'), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name.startsWith('desktop')) {

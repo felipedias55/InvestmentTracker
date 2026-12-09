@@ -1,13 +1,13 @@
 <header class="page-header">
   <p class="eyebrow">PRÓXIMO INVESTIMENTO</p><h1>Simulador de aportes</h1>
-  <p>Compare categorias e setores, confira as metas e acompanhe seus investimentos nesta tela. A simulação não registra compras.</p>
+  <p>Informe o aporte e confira os ativos sugeridos conforme suas metas e estratégia.</p>
 </header>
 <app-portfolio-picker [disabled]="saving()" (selectedId)="select($event)" />
 @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
 @if (loading()) { <p role="status">Carregando carteira…</p> }
 @if (portfolioId() && !loading()) { <button mat-stroked-button [disabled]="saving()" (click)="select(portfolioId()!)">Atualizar carteira e limpar simulação</button> }
 @if (dashboard(); as d) {
-  <nav class="section-links" aria-label="Seções do Simulador"><a appSectionLink href="#simulation-input">Aporte</a>@if (assetComparison()) { <a appSectionLink href="#asset-scenarios">Cenários por ativo</a> }@if (plan()) { <a appSectionLink href="#simulation-plan">Plano</a> }<a appSectionLink href="#simulation-comparison">Comparações</a></nav>
+  <nav class="section-links" aria-label="Seções do Simulador"><a appSectionLink href="#simulation-input">Aporte</a>@if (assetComparison()) { <a appSectionLink href="#asset-scenarios">Sugestões de ativos</a> }@if (plan()) { <a appSectionLink href="#simulation-diagnostics">Plano por grupos</a> }<a appSectionLink href="#position-performance">Preço e proventos</a></nav>
   <app-strategy-editor [portfolioId]="portfolioId()!" [categories]="d.allocation.categories" [sectors]="d.allocation.sectors" [positions]="d.summary.positions" [currency]="d.summary.portfolio.baseCurrencyCode" (changed)="strategyChanged($event)" />
   <form class="panel simulation-form" [formGroup]="form" (ngSubmit)="simulate()">
     <h2 id="simulation-input">Configurar aporte</h2><fieldset [disabled]="saving()">
@@ -21,7 +21,9 @@
       <div class="actions"><button mat-flat-button class="primary" type="submit" [disabled]="!d.summary.conversionAvailable || !strategyValid() || (!strategy() && !d.allocation.categoryTargetsConfigured && !d.allocation.sectorTargetsConfigured)">{{ saving() ? 'Calculando…' : 'Simular aporte' }}</button></div>
     </fieldset>
   </form>
-  @if (assetComparison(); as comparison) { <app-asset-contribution-report id="asset-scenarios" [comparison]="comparison" [currency]="d.summary.portfolio.baseCurrencyCode" /> }
+  @if (assetComparison(); as comparison) { <app-asset-contribution-report id="asset-scenarios" [comparison]="comparison" [currency]="d.summary.portfolio.baseCurrencyCode" [portfolioId]="portfolioId()" [positions]="d.summary.positions" /> }
+  @if (plan() && !assetComparison()) { <p class="notice">O resultado abaixo direciona o aporte por setor e categoria e lista os ativos elegíveis. Para comparar valores por ativo, configure critérios de empresa, candidatas ou faixas de compra na estratégia com distribuição por metas. Combinações de reservas e tipos de instrumento podem limitar os cenários disponíveis.</p> }
+  <details class="panel simulation-help" [open]="!assetComparison()"><summary id="simulation-diagnostics">Diagnóstico da distribuição e plano por grupos</summary>
   <details class="simulation-help"><summary>Como usar as marcações temporárias</summary><p class="hint">Marcar como investido serve apenas para sua conferência. Nada é salvo; as marcas são limpas ao alterar o aporte, simular novamente, atualizar ou sair da página.</p></details>
   @if (strategyNotes().length) {
     <section class="panel"><h2>Como sua estratégia foi aplicada</h2>
@@ -77,8 +79,10 @@
   @if (analyses().length) {
     <p>As duas análises representam o <strong>{{ strategy() ? 'mesmo restante do aporte' : 'mesmo aporte' }}</strong>. Não some seus valores. O plano conjunto reúne a distribuição sem duplicar o aporte.</p>
   }
+  </details>
   <app-contribution-tracking [portfolioId]="portfolioId()!" [simulation]="trackingSimulation()" [assetComparison]="assetComparison()" />
-  <h2 id="simulation-comparison">Comparações da carteira inteira</h2><div class="comparison">
+  <app-position-performance id="position-performance" [positions]="d.summary.positions" />
+  <details class="panel simulation-help"><summary>Distribuição por categorias e setores</summary><h2 id="simulation-comparison">Comparações da carteira inteira</h2><div class="comparison">
     @for (dimension of ['category', 'sector']; track dimension) {
       <section class="panel">
         <h2>{{ dimension === 'category' ? 'Categorias' : 'Setores' }}</h2>
@@ -105,5 +109,6 @@
       </section>
     }
   </div>
+  </details>
   <details class="simulation-help"><summary>Cálculo, conversões e registro dos investimentos</summary><p class="hint">Peso ajustado = diferença positiva entre meta e atual. Cada análise distribui o aporte proporcionalmente aos pesos. Conversões são estimativas arredondadas a centavos, sem taxas de compra ou câmbio. Para registrar os investimentos, use <a routerLink="/trades">Compras e vendas</a>.</p></details>
 }

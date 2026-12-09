@@ -44,6 +44,9 @@ namespace InvestmentTracker.UnitTests.Portfolios
             Assert.Equal(20m, performance.AveragePrice);
             Assert.Equal(23m, performance.UnitPrice);
             Assert.Equal(.15m, performance.Variation);
+            var returns = Assert.Single(result.Positions).ReturnPerformance!;
+            Assert.Equal(2.5m, returns.IncomeRatio);
+            Assert.Equal(2.65m, returns.CombinedRatio);
         }
 
         [Fact]
