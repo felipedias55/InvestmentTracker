@@ -9,7 +9,7 @@
 5. Faça uma fotografia nos meses seguintes. A tela apresentará gráficos e comparação mensal e anual; clique em uma barra ou em **Ver fotografia** para consultar aquela composição.
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 Se a API estiver em execução no Visual Studio, pare a depuração antes do comando para liberar os arquivos de compilação. Use o procedimento de atualização do README; resultados de entregas anteriores abaixo são históricos.

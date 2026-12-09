@@ -54,7 +54,7 @@ O recebimento e seus saldos são gravados atomicamente; a conversão posterior e
 Após backup validado, aplique as migrations e reinicie:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 O erro `Invalid object name 'IncomeConversion'` indica uma estrutura incompatível com o código. Nesta retomada, a causa foi a implementação interrompida antes da geração da migration. A inicialização agora detecta modelo sem migration e migrations pendentes, com orientação explícita; não aplica alterações no banco silenciosamente. Essa verificação não substitui a integridade física do banco caso tabelas sejam removidas manualmente.

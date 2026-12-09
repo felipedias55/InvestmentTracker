@@ -57,7 +57,7 @@ Registros históricos manuais de aporte/retirada podem ser estornados sem altera
 Faça backup validado antes de aplicar as migrations `AuditableMovements` e `ReversalCashFlowClassification`. Em outra instalação:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 As migrations contêm estrutura e transformação genérica de registros existentes, sem valores financeiros pessoais embutidos. Rollback que descartaria auditoria ou classificação de estorno é bloqueado. Backups e arquivos do banco permanecem fora do Git.

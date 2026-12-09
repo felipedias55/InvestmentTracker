@@ -73,7 +73,7 @@ A tabela ExternalAsset existia sem carteira/moeda, mas ainda não tinha fluxo de
 Para atualizar o banco de desenvolvimento:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 Reinicie API e Angular após atualizar. Não é necessário refazer os cadastros ou preencher proventos imediatamente; eles começam em zero. A implementação não executou migrations no banco pessoal.

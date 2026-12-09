@@ -1,5 +1,9 @@
 # Revisão técnica e plano de evolução — 06/11/2026
 
+## Repriorização de 09/12/2026
+
+A rodada atual executa manutenção de dependências, segurança do CI e sincronização dos planos. A **base de demonstração e os scripts de teste reutilizáveis precedem o baseline, as melhorias de performance e o tutorial guiado**, por decisão do usuário. FP-13 fica adiada. Os scripts E2E isolados já existentes serão preservados e reaproveitados; a base demonstrativa ainda será criada.
+
 ## Objetivo e alcance desta revisão
 
 Melhorar confiabilidade, desempenho percebido, compreensão dos fluxos e manutenção do FDInvestment Tracker. Esta entrega é uma análise inicial por leitura do código e um plano de execução; não implementa as mudanças propostas nem afirma que todo o projeto foi auditado dinamicamente.
@@ -29,10 +33,10 @@ Decisões anteriores continuam válidas: ideias, teses e diário foram retirados
 | T02 | P1 | Observado: CDI usa composição dos dias recebidos e bloqueia lacunas acima de sete dias; não tem calendário local. Uma ausência menor pode passar; intervalo só de fim de semana pode ficar indisponível. | Caracterizar essas fronteiras com exemplos sintéticos e documentação da série. Definir tratamento de feriados/dias sem observação antes de mudar o cálculo. Nunca preencher automaticamente uma taxa faltante com zero. É limitação de cobertura conhecida, não demonstração de retorno real incorreto. |
 | T03 | P1 | Observado: `FredCsvFallback` inicia processo, drena stderr em tarefa separada e encerra o processo no finally. Testes de provedor simulam o transporte, sem cobrir todo o ciclo de vida do subprocesso. | Testar cancelamento, timeout, excesso de saída, executável ausente e término durante leitura; garantir observação de todas as tarefas e ausência de processos órfãos. Testes locais controlados, sem rede real. Preservar certificados, URL fixa e respeito a recusas HTTP. |
 | T04 | P1 | Observado: dúvidas de uso incluem ajustar saldo externo; a ação está em Movimentações e não no cadastro desse saldo. | Conferir descoberta dessa ação e distinção entre ajuste total, depósito e retirada. Acrescentar ajuda contextual/atalho com contexto correto, se necessário. Testar que só navegar para a ação não grava nem altera valores. |
-| T05 | P2 | Observado: `AssetRepository.GetAllAsync` retorna entidades com tracking e relações; posições carregam cinco relações. Não há medição atual de custo. | Medir consultas, materialização e bytes. Separar leitura de edição e avaliar projeção/AsNoTracking no caminho de listagem. Não trocar tracking em métodos usados para gravação sem conferir seus consumidores. |
+| T05 | P2 | Atualização de 09/12: `AssetRepository.GetAllAsync` já usa `AsNoTracking`; esse ajuste não é mais pendência. Não há medição atual de custo das consultas. | Após a base demonstrativa, medir consultas, materialização e bytes antes de avaliar novas projeções. Preservar os caminhos usados para gravação. |
 | T06 | P2 | Observado: renderizar até 30 resultados no seletor não evita carregar o catálogo inteiro; filtro normaliza e ordena os dados em memória. | Medir catálogo representativo antes de mudar. Se relevante, normalizar/ordenar uma vez por atualização de catálogo; avaliar busca paginada no servidor só se a medição justificar. Preservar seleção, imagens e elegibilidade. |
 | T07 | P2 | Observado: dashboard compõe resumo, metas de categoria/setor e patrimônio externo; histórico continua lendo fluxos para calcular retornos. | Instrumentar requisições e consultas por ação, procurando repetição e payload desnecessário. Não paralelizar operações EF no mesmo DbContext. Não paginar a base dos cálculos junto da página de exibição. |
-| T08 | P2 | Observado: histórico tem template extenso; editor de estratégias mistura estado, template e estilos em arquivo com centenas de linhas. | Extrair componentes por responsabilidade, preservando containers de carregamento e regras no backend. Começar por unidades com contratos claros; tamanho isolado não exige reescrita. |
+| T08 | P2 | Atualização de 09/12: histórico já separa template e estilos em arquivos próprios; editor de estratégias ainda reúne estado, template e estilos extensos. | Avaliar extrações por responsabilidade quando houver alteração justificada no fluxo, preservando containers e regras no backend. Tamanho isolado não exige reescrita. |
 | T09 | P2 | Observado: Prettier verifica configurações, não todo TS/HTML/CSS; convivem arquivos compactados em linhas longas e arquivos formatados. | Definir convenção e adoção gradual por arquivo alterado. Separar commits de formatação de alterações funcionais; não formatar o repositório inteiro de uma vez. Avaliar verificação C# correspondente sem alterar namespaces com chaves. |
 | T10 | P2 | Observado: entidades como `PortfolioAsset` expõem setters públicos; parte da proteção está em serviços/repositórios. | Encapsular primeiro uma operação financeira e suas invariantes, com testes de comportamento existentes. Evitar migração de esquema e alteração de contratos por estética. Verificar ajuste de posição, estorno e correção retroativa antes de expandir. |
 | T11 | P2 | Observado: status de fonte/cache, carregamento, recarregamento e erros aparecem de formas diferentes entre fluxos. | Inventariar mensagens e adotar padrão: o que ocorreu, efeito nos dados e próxima ação. Distinguir recarregar dados locais de consultar um provedor. Manter tabelas/cartões, estados vazios, privacidade, temas e foco dos diálogos. |
@@ -43,7 +47,7 @@ P1 significa primeira rodada recomendada, não incidente crítico ou perda de da
 
 ## Sequência de execução
 
-### Fase 0 — estabelecer medidas
+### Fase 0 — estabelecer medidas, após base demonstrativa e scripts
 
 Registrar versão/estado da árvore, inventário de telas/endpoints, tempos de carregamento e requisições de Dashboard, Carteira, Ativos e Histórico. Medir primeira visita e retorno à tela separadamente. Usar dados fictícios e tamanhos comparáveis ao uso pessoal, sem teste de escala reaberto por suposição. Registrar tamanho de bundle/payload e duração das suítes.
 
@@ -78,4 +82,4 @@ Executar o [plano separado do chatbot](plano-chatbot.md), após existir uma base
 - Informar o que mudou, o resultado medido, testes executados e limitações. Migrations só quando necessárias e nunca aplicadas automaticamente à base pessoal.
 - Atualizar este plano e as próximas etapas; mensagens de commit em inglês.
 
-Primeira execução recomendada: **Fase 0 e caracterização de T01**, antes de otimizações ou refatorações amplas. Este documento autoriza organização do trabalho, não trata todas as propostas como já implementadas.
+Próxima execução recomendada pela decisão de 09/12: **base de demonstração e scripts reutilizáveis**. Em seguida, retomar a Fase 0 e a caracterização de T01 antes de otimizações ou refatorações amplas. Tutorial e FP-13 permanecem adiados. Este documento não trata propostas como já implementadas.

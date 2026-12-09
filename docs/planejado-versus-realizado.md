@@ -36,7 +36,7 @@ A migration **20261103130333_ContributionPlanTracking** adiciona somente as duas
 Com a API parada e o backup manual feito, execute na raiz do projeto:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 O comando também aplica migrations anteriores ainda pendentes. Nenhuma migration foi aplicada ao banco pessoal durante esta implementação.

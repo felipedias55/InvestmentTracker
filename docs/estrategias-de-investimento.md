@@ -58,7 +58,7 @@ Domain contém a entidade de revisão; Application valida configurações e calc
 A migration **PortfolioStrategies** cria somente a tabela de revisões e suas restrições. Não contém dados pessoais nem muda metas existentes. Antes de usar, pare a API, faça o backup manual e aplique:
 
 ~~~powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ~~~
 
 A migration original foi validada em banco temporário; não foi aplicada ao banco pessoal naquela entrega. A ampliação de 30/10/2026 possui a migration adicional **StructuredPlanningClassification**, com preenchimento canônico e revisão de cadastros personalizados descritos na [documentação de atualização](classificacao-e-elegibilidade.md).

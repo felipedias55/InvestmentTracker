@@ -40,7 +40,7 @@ Salvar, arquivar e consultar objetivos não executam operações financeiras nem
 A migration **20261103132654_PlanningGoals** adiciona somente a tabela de revisões dos objetivos, índices e restrições; não preenche dados pessoais. Com a API parada e o backup manual feito, execute na raiz:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 O comando também aplica migrations anteriores pendentes. O banco pessoal não foi atualizado durante esta implementação. Faixas adicionais por grupo e benchmarks ficaram fora desta entrega. Teses foram retiradas do planejamento por decisão do usuário em 05/11/2026.

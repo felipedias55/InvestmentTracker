@@ -47,7 +47,7 @@ O formulário esclarece que o valor cadastrado é inicial e entra no patrimônio
 Migration aditiva: **`20261104002557_AssetListing`**, com duas colunas opcionais. O identificador usa data UTC; a entrega foi realizada em 03/11 no fuso de São Paulo. Não foi aplicada ao banco pessoal. Para aplicar as migrations pendentes, na raiz:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 Diagnóstico opcional e explícito de um ticker, sem acessar/migrar o banco pessoal:

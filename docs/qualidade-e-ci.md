@@ -1,5 +1,41 @@
 # Qualidade e integração contínua — 28/10/2026
 
+## Manutenção de dependências e CI — 09/12/2026
+
+Esta rodada preserva o pipeline de testes e não cria deploy, base de demonstração ou funcionalidades financeiras.
+
+- As duas infraestruturas referenciam explicitamente `System.Security.Cryptography.Pkcs` 9.0.21, corrigindo a versão transitiva 9.0.11 trazida pelo SqlClient. A referência deve ser reavaliada quando o mínimo exigido pelo pacote de origem já incorporar a correção. EF Core continua na família 10 adotada pelo projeto; não há alteração de modelo ou migration nesta manutenção.
+- O lockfile web foi atualizado dentro das faixas existentes: Angular core/Material 22.3.2, CLI/build 22.3.0 e Vitest 4.1.12. A auditoria do lockfile passou de 29 avisos para nenhum no momento da consulta. Isso é evidência datada, não garantia de ausência de avisos futuros.
+- `Directory.Build.props` habilita auditoria NuGet direta e transitiva. `dotnet restore -p:DependencyAudit=true --force-evaluate` bloqueia avisos altos/críticos e falhas na obtenção dos dados de auditoria. Avisos moderados continuam visíveis. Não há exclusão de advisories nem supressão das verificações.
+- `npm run audit:ci` verifica também as dependências de desenvolvimento e bloqueia severidades alta/crítica. `npm ci --no-audit` apenas separa instalação e auditoria: a etapa seguinte executa a verificação explicitamente.
+- `.github/dependabot.yml` configura atualizações semanais de npm, NuGet e GitHub Actions, com grupos de minor/patch e prefixos de commit em inglês. Mudanças principais continuam revisáveis separadamente. Não há merge automático; a configuração precisa chegar à branch padrão para o GitHub processá-la, e atualizações de segurança dependem das configurações do repositório.
+- Checkout, setup-node, setup-dotnet e upload-artifact usam SHAs completos verificados nas tags oficiais, com a versão de referência no comentário. Essa entrega usa pinning por SHA, não um lockfile de Actions.
+- `npm run test:ci` usa até dois workers Vitest, mantendo os timeouts e sem adicionar retries. Produz JUnit em `test-results/unit/results.xml`. A configuração local usual de `npm test` permanece disponível.
+- Apresentação e E2E produzem JSON nas respectivas pastas de resultados; apresentação também preserva trace em falhas. Os relatórios TRX, JUnit e de navegador seguem como artefatos por sete dias.
+- O resumo de cada job é produzido por `scripts/Write-QualitySummary.ps1`, inclusive quando uma etapa anterior falha. Ele diferencia `success`, `failure` e `skipped`, sem interpretar ausência de relatório como aprovação. Contagens e tempos continuam nos logs e relatórios das suítes.
+
+Validação local de 09/12/2026:
+
+| Verificação | Resultado |
+| --- | --- |
+| Instalação do lockfile corrigido | `npm ci --no-audit --no-fund` aprovado; o servidor Angular foi restaurado no host e porta anteriores após liberar o executável esbuild |
+| Auditoria npm | Nenhuma vulnerabilidade informada, incluindo desenvolvimento |
+| Auditoria NuGet | Nenhuma vulnerabilidade informada nas árvores dos projetos de testes .NET, incluindo dependências transitivas de ambos os módulos |
+| Backend unitário | 333 aprovados |
+| Integração SQL | 229 aprovados em bancos temporários |
+| Angular / configuração CI | 202 aprovados; relatório JUnit gerado |
+| Lint, formatação e build | Aprovados; pacote inicial de 470,08 kB, abaixo do aviso de 500 kB |
+| Apresentação | 146 aprovados na rodada completa de 148 cenários; os dois casos móveis restantes foram corrigidos e passaram na repetição do cenário nos quatro perfis, cobrindo os 148 cenários distintos |
+| E2E / API real | 34 aprovados; remoção da base temporária confirmada pelo wrapper |
+| Resumo de jobs | Sintaxe PowerShell e preservação de `success`, `failure` e `skipped` verificadas localmente |
+| Bloqueio NuGet | Um projeto de prova isolado com PKCS 9.0.11 foi recusado com `NU1903`; o projeto foi removido após preservar o relatório |
+
+A validação visual corrigiu o teste de restauração de rolagem para respeitar a altura disponível após o desaparecimento de um aviso transitório, conforme a regra já existente em `rememberContext`. Os rótulos dos filtros Categoria/Setor de Ativos passam a permanecer flutuantes para não se sobreporem ao valor restaurado com as opções assíncronas. A repetição também confere a separação entre rótulo e valor. Não houve alteração de regras financeiras ou de performance da aplicação.
+
+A consulta NuGet é feita nos projetos .NET e suas árvores, enquanto o `.esproj` do Angular é coberto pelo npm. O workflow atualizado ainda precisa ser enviado ao GitHub para validação hospedada; executar os comandos localmente não comprova uma execução remota.
+
+Referências: [auditoria NuGet](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages), [aviso Microsoft do PKCS](https://github.com/dotnet/announcements/issues/468), [configuração do Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) e [segurança de dependências das Actions](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles).
+
 ## Ferramentas e versões
 
 O projeto passa a declarar o SDK .NET em `global.json`: 10.0.401, aceitando patches posteriores da mesma faixa 10.0.4xx e recusando versões de prévia. A versão Node de referência está em `.nvmrc` (24.19.0); o package.json conserva npm 12.0.2. O CI usa essas referências.

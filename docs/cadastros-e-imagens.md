@@ -51,7 +51,7 @@ O trabalho não altera operações, quantidades, custos, proventos, metas, estra
 Migration aditiva: `20261103191958_AssetImages`. Não foi aplicada ao banco pessoal. Para atualizar, na raiz do projeto:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 ## Validação

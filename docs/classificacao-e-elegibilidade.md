@@ -41,7 +41,7 @@ No preenchimento inicial, apenas nomes canônicos são reconhecidos: FII/FIIs, R
 Pare a API, use o backup manual habitual e, na raiz do projeto, execute:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 Reinicie a API e confira **Tipos de ativo** e **Setores**. A migration foi aplicada somente em bancos temporários de testes nesta entrega. O downgrade remove os novos campos e suas classificações; não é um mecanismo para desfazer simulações.

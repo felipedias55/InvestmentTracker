@@ -4,7 +4,7 @@ O **Investment Tracker** é uma aplicação web para acompanhar uma carteira pes
 
 Criado a partir de uma planilha, o projeto evoluiu para uma aplicação full stack com cálculos financeiros no backend, persistência relacional e interface responsiva. O foco atual é o uso local/privado: o núcleo do MVP já está em uso e as entregas seguintes ampliam análise, automação e usabilidade. Ainda não há autenticação ou preparação completa para publicação pública.
 
-Documentação revisada em **28/10/2026**.
+Documentação revisada em **09/12/2026**.
 
 ## Stack e arquitetura
 
@@ -87,12 +87,32 @@ Abra `http://127.0.0.1:65453`. O proxy encaminha `/api` para `https://localhost:
 2. Aplique **todas as migrations pendentes**, sem recriar o banco:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 3. Reinicie API e frontend. Após alteração de dependências, execute `npm ci`.
 
-A API verifica o modelo e as migrations na inicialização. Se o modelo tiver alteração sem migration, é necessário gerá-la e revisá-la durante o desenvolvimento. Se o banco estiver atrasado, a inicialização informa o comando de atualização. Não há aplicação silenciosa de migrations durante o uso normal.
+A API verifica o modelo e as migrations de Investimentos na inicialização. Se o modelo tiver alteração sem migration, é necessário gerá-la e revisá-la durante o desenvolvimento. Se o banco estiver atrasado, a inicialização informa o comando de atualização. Não há aplicação silenciosa de migrations durante o uso normal.
+
+Finanças pessoais tem contexto, schema e histórico de migrations próprios. Para validar a estrutura do módulo, defina `$conexaoTeste` com a conexão de uma base de teste isolada e selecione explicitamente o contexto abaixo. A rota `GET /api/personal-finance/status` indica se o schema está em dia. Investimentos pode iniciar enquanto a migration do módulo pessoal está pendente.
+
+```powershell
+dotnet ef database update --context PersonalFinanceDbContext --project InvestmentTracker.PersonalFinance.Infrastructure --startup-project InvestmentTracker.Api --connection $conexaoTeste
+```
+
+Com o schema de Finanças pessoais atualizado no banco em uso, abra **Finanças pessoais → Cadastros** para registrar contas, cartões e categorias. Em **Movimentações**, registre os fatos de caixa e acompanhe saldos por conta e o histórico mensal. A visão geral do módulo permite conferir a disponibilidade da base.
+
+Em **Calendário**, consulte a agenda de vencimentos, o consumo por competência ou o caixa por data efetiva. Os totais ficam disponíveis por dia, mês e ano, com BRL e USD separados. Use os filtros para localizar lançamentos e abrir a despesa, a fatura ou o histórico da conta.
+
+Em **Projeção de caixa**, consulte o saldo de cada conta até uma data ou o vencimento de uma fatura. É possível simular uma saída com valor e data na conta de origem. O resultado mostra a primeira falta de saldo e as pendências de origem ou de conversão, usando apenas o dinheiro e os compromissos já registrados.
+
+Em **Orçamento e reservas**, defina limites mensais por categoria e conta, o valor das reservas e a margem de segurança. Vincule uma reserva a uma ocorrência para que a projeção reaproveite os valores já pagos ou incluídos nos vencimentos. A migration `AddPersonalFinancePlanning` habilita os cadastros e o cálculo da disponibilidade após essas alocações.
+
+Em **Despesas**, registre despesas avulsas, parceladas ou recorrentes e acompanhe pagamentos parciais, correções, estornos e reembolsos. A migration `AddPersonalFinanceExpenses` habilita esses registros e preserva cadastros e movimentações do módulo.
+
+Em **Faturas**, selecione o cartão de crédito e o mês de fechamento para gerar o ciclo, comparar o total com o do emissor e registrar pagamentos. A migration `AddPersonalFinanceCardStatements` cria as tabelas de fatura e mantém as compras confirmadas disponíveis para atribuição.
+
+Escolha uma imagem no formulário de **Cadastros → Cartões** ou pelo botão **Imagem da fatura** de um ciclo. A fatura usa a imagem do cartão como padrão e aceita uma imagem própria. A migration `AddPersonalFinanceImages` habilita as imagens em Finanças pessoais.
 
 A migration `IncomeHistoricalConversions` cria `IncomeConversion` e os campos de contexto no recebimento. Sem ela, o código novo pode produzir `Invalid object name 'IncomeConversion'`. Registros antigos permanecem sem equivalentes inventados; complemente-os pela página Proventos.
 
@@ -160,12 +180,16 @@ No diretório do frontend:
 
 ```powershell
 npm test -- --watch=false
+npm run test:ci
+npm run audit:ci
 npm run build
 npm run test:presentation
 npm run test:e2e
 ```
 
-`npm run lint` verifica TypeScript e templates Angular, inclusive inline, sem aceitar avisos. `npm run format:check` verifica a formatação de configurações JSON/MJS/CJS e do workflow; não reformata em massa os fontes existentes. O workflow [Quality](.github/workflows/quality.yml) executa essas verificações, build, testes Angular, apresentação, testes .NET, integração SQL e E2E em push/PR. Veja [qualidade e CI](docs/qualidade-e-ci.md) para escopo, versões e resultados locais; o usuário confirmou o sucesso da primeira execução no GitHub após enviar as alterações.
+`npm run lint` verifica TypeScript e templates Angular, inclusive inline, sem aceitar avisos. `npm run format:check` verifica configurações JSON/MJS/CJS e os arquivos YAML em `.github`, incluindo o Dependabot; não reformata em massa os fontes existentes. `npm run test:ci` limita o paralelismo a dois workers, mantém os timeouts e produz JUnit. `npm run audit:ci` bloqueia vulnerabilidades npm altas/críticas, inclusive nas ferramentas de desenvolvimento.
+
+O workflow [Quality](.github/workflows/quality.yml) executa essas verificações, auditoria NuGet transitiva, build, testes Angular, apresentação, testes .NET, integração SQL e E2E em push/PR. As Actions usam SHAs completos; relatórios e evidências ficam como artefatos por sete dias. O Dependabot propõe atualizações semanais, sem merge automático. Veja [qualidade e CI](docs/qualidade-e-ci.md) para escopo e resultados locais. O usuário confirmou a primeira execução hospedada do CI original; a execução das mudanças de 09/12 depende de enviá-las ao GitHub.
 
 O E2E usa Playwright, API real e banco temporário próprio, em desktop e celular emulado. Inclui carteira vazia, cadastros, operações, fechamentos, conversões auditáveis, metas e simulador. Veja [execução e diagnóstico](docs/testes-e2e.md).
 

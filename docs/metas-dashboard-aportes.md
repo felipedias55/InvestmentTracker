@@ -92,7 +92,7 @@ A migration `AllocationTargetConstraints` amplia a precisão das metas, acrescen
 Aplique no banco de desenvolvimento antes de usar as novas telas:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 A inicialização normal da API não aplica migrations automaticamente. A implementação foi validada em bancos temporários isolados; os testes não atualizam o banco pessoal.

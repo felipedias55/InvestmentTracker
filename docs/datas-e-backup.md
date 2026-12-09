@@ -45,7 +45,7 @@ dotnet user-secrets set "ConnectionStrings:InvestmentTracker" "Server=(localdb)\
 6. Com uma versão do código compatível com o backup, aplique migrations pendentes se o código for mais recente:
 
 ```powershell
-dotnet ef database update --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
+dotnet ef database update --context InvestmentTrackerDbContext --project InvestmentTracker.Infrastructure --startup-project InvestmentTracker.Api
 ```
 
 Se a ferramenta ainda não estiver instalada, a versão correspondente às dependências atuais é:

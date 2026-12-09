@@ -4,14 +4,31 @@ O plano por grupos transforma as diferenças para as metas em uma sugestão de a
 
 ## 1. O que aparece na tela
 
-- **Categorias e setores:** duas análises do mesmo aporte, lado a lado no desktop e empilhadas no celular.
-- **Gráficos:** participação atual e meta de cada grupo, usando os dados carregados da carteira. Eles não representam a distribuição projetada depois do aporte.
-- **Distribuição sugerida:** orçamento calculado para cada categoria e para cada setor.
-- **Plano conjunto:** cruzamento dos dois orçamentos, indicando combinações como “Financeiro → Ações BR”.
+- **Sugestões por ativo:** quando os critérios permitem a comparação, aparecem logo após o formulário, com identidade visual, valor sugerido, justificativa e link para registrar a compra. Os valores positivos aparecem primeiro, em ordem decrescente; ativos sem aporte ficam nos detalhes com seus motivos.
+- **Cenários:** posições atuais e posições com candidatas são alternativas para o mesmo orçamento. O total sugerido e o saldo sem distribuição permanecem visíveis. Pesos, limites e comparação entre cenários ficam em seções expansíveis.
+- **Categorias e setores:** duas análises do mesmo aporte, disponíveis em “Distribuição por categorias e setores”, lado a lado no desktop e empilhadas no celular.
+- **Gráficos de distribuição:** participação atual e meta de cada grupo, usando os dados carregados da carteira. Eles não representam a distribuição projetada depois do aporte.
+- **Distribuição sugerida e plano conjunto:** orçamento por categoria/setor e cruzamento dos dois orçamentos, indicando combinações como “Financeiro → Ações BR”. Estão no diagnóstico, recolhido quando existem cenários por ativo.
 - **Moeda original:** equivalente estimado do orçamento na moeda dos ativos elegíveis.
 - **Investido:** marcação temporária para acompanhar a execução.
 
 As duas análises não são aportes diferentes. Se você informar R$ 1.000,00, terá uma visão por categoria e outra por setor sobre esses mesmos R$ 1.000,00. Não some os dois resultados.
+
+A reformulação de 04/12/2026 preserva os cálculos em Application. A interface ordena e apresenta os resultados recebidos, sem distribuir valores por ticker por conta própria. Quando a API não retorna cenários por ativo, a página mantém o plano por grupos visível e explica a necessidade de metas e critérios de empresa, candidatas ou faixas de compra na estratégia com restante por metas. Reservas e tipos de instrumento também podem restringir essa comparação. O link de compra abre o cadastro com carteira e ativo selecionados; não registra uma operação automaticamente.
+
+### Preço e proventos das posições
+
+O mesmo componente aparece no simulador e em um cartão reorganizável, redimensionável e recolhível do Dashboard. Usa os dados das posições já carregadas, sem consultar provedores de cotação ou proventos:
+
+- **Comparativo unificado:** desde 09/12/2026, ações, FIIs e REITs aparecem juntos. Cada linha identifica um ativo, compara preço médio e atual por unidade à esquerda e compara total investido (acima) com proventos acumulados (abaixo) à direita. No celular, os dois comparativos ficam empilhados. A escala do lado direito é compartilhada entre custo e proventos; é independente da escala de preços unitários à esquerda.
+- **Preços e percentuais:** a variação de preço e os indicadores `returnPerformance.incomeRatio` e `returnPerformance.combinedRatio` vêm de Application, na moeda original da posição. O Angular ordena esses valores recebidos e formata os percentuais; não refaz o cálculo financeiro. Dados ausentes, quantidade zerada ou custo sem base positiva deixam os percentuais indisponíveis. Não há migration ou consulta adicional a provedores.
+- **Filtros e ordenação:** moeda e categoria estão disponíveis no cartão e no modal. O padrão é **Todas as moedas**, com ordenação pelo **maior ganho combinado percentual**; é possível filtrar uma moeda ou escolher valorização percentual de preço e percentual de proventos sobre investido. Os valores monetários mostram a moeda original de cada ativo e as escalas das barras são calculadas separadamente por moeda, sem somar BRL e USD ou exigir conversão. A ordenação compara percentuais na moeda original, sem incluir variação cambial. Posições zeradas ficam de fora. A ordenação por proventos usa a proporção sobre o custo, sem priorizar o maior recebimento bruto. Indicadores indisponíveis ficam no final; empates seguem ticker e ID da posição.
+- **Cinco posições e detalhes:** o cartão mostra as cinco primeiras posições após aplicar filtros e ordenação. “Ver mais” abre um modal amplo com todas as posições correspondentes, mantendo os mesmos filtros e ordem. Alterações no modal também se refletem no cartão; fechar por Escape ou pelo botão devolve o foco à ação que o abriu. O modal não consulta provedores ou modifica os registros financeiros.
+- **Privacidade:** ocultar valores também oculta os preços, proventos, variações e comprimentos das barras desses comparativos.
+
+As razões devolvidas pela API usam frações (por exemplo, `0.10` representa 10%). Proventos sobre investido = `income / investedAmount`; ganho combinado = `(currentValue - investedAmount + income) / investedAmount`. Na interface, ambos são formatados em percentual. Exemplo: custo 200, valor atual 230 e proventos 40 produzem 15% de valorização, 20% em proventos e 35% de ganho combinado.
+
+Os percentuais usam o custo registrado da posição atual, sem anualização. Os proventos continuam sendo o acumulado registrado; vendas e ajustes podem fazer esse histórico abranger períodos diferentes da posição atual. O ganho combinado não reconstrói vendas, fluxos históricos ou uma rentabilidade da carteira no tempo. A explicação das fórmulas fica disponível nos detalhes do próprio comparativo.
 
 ## 2. Como são calculados os orçamentos
 
@@ -147,7 +164,7 @@ Nada dessas marcações é salvo. São apagadas ao alterar o aporte, simular nov
 - As metas de cada dimensão precisam somar 100%. Uma dimensão disponível pode ser exibida mesmo se a outra estiver sem configuração; o plano conjunto depende das duas. Uma falha na consulta conjunta apresenta um erro sem reutilizar resultados antigos.
 - O cálculo usa a diferença percentual atual. Não resolve a composição final incluindo o aporte no denominador, portanto não garante atingir exatamente as metas depois das compras.
 - O cruzamento não utiliza metas específicas para cada par setor/categoria, pois essas metas conjuntas não são cadastradas.
-- O plano não escolhe ticker, quantidade ou preço de execução.
+- O plano por grupos não escolhe ticker, quantidade ou preço de execução. Os cenários por ativo podem indicar tickers e valores conforme os critérios configurados, sem definir quantidade ou executar compras.
 - Os gráficos e as taxas refletem os dados carregados na página. Alterações feitas em outra tela exigem atualização.
 - As duas análises, o plano conjunto e os equivalentes agora vêm de uma única chamada POST contribution-plan. O backend carrega um dashboard e usa esse mesmo conjunto para todos os cálculos; a tela substitui seus gráficos pelos dados dessa resposta. O carregamento interno envolve consultas sequenciais, sem isolamento de snapshot de banco: alterações concorrentes durante a leitura ainda exigem uma nova atualização.
 

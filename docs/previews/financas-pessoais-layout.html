@@ -1,0 +1,398 @@
+<div id="fp-style-options" aria-label="Opções para Finanças pessoais">
+  <div class="viz-carousel" aria-label="Layout de Finanças pessoais" data-previous-label="Opção anterior" data-next-label="Próxima opção">
+    <section data-variant="Menu agrupado" aria-label="Menu agrupado">
+      <div class="fp-palette-label"><span class="fp-swatch" aria-hidden="true"></span><span data-color-label>Azul Investimentos · #315E99</span></div>
+      <div class="fp-window fp-grouped" data-base="investment" data-palette="investment">
+        <header class="fp-chrome">
+          <strong class="fp-brand"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> InvestmentTracker</strong>
+          <div class="fp-areas"><span>Investimentos</span><strong>Finanças pessoais</strong></div>
+        </header>
+        <div class="fp-shell">
+          <button type="button" class="fp-menu-button" data-menu aria-expanded="false" aria-controls="fp-grouped-menu">
+            <i data-lucide="menu" aria-hidden="true"></i> Menu de Finanças
+          </button>
+          <nav class="fp-side" id="fp-grouped-menu" aria-label="Menu de Finanças pessoais">
+            <div class="fp-nav-group">
+              <span class="fp-minor">Dia a dia</span>
+              <button type="button" aria-current="page" data-route="Finanças pessoais → Visão geral"><i data-lucide="house" aria-hidden="true"></i> Visão geral</button>
+              <button type="button" data-route="Dia a dia → Lançamentos → Despesas"><i data-lucide="list" aria-hidden="true"></i> Lançamentos</button>
+              <button type="button" data-route="Dia a dia → Calendário"><i data-lucide="calendar-days" aria-hidden="true"></i> Calendário</button>
+            </div>
+            <div class="fp-nav-group">
+              <span class="fp-minor">Saldos e planejamento</span>
+              <button type="button" data-route="Saldos e planejamento → Faturas"><i data-lucide="credit-card" aria-hidden="true"></i> Faturas</button>
+              <button type="button" data-route="Saldos e planejamento → Contas e movimentos"><i data-lucide="wallet" aria-hidden="true"></i> Contas e movimentos</button>
+              <button type="button" data-route="Saldos e planejamento → Projeção de caixa"><i data-lucide="chart-line" aria-hidden="true"></i> Projeção de caixa</button>
+            </div>
+            <div class="fp-nav-group">
+              <span class="fp-minor">Configuração</span>
+              <button type="button" data-route="Configuração → Cadastros"><i data-lucide="folder" aria-hidden="true"></i> Cadastros</button>
+              <button type="button" data-route="Configuração → Recorrências → Editar regra"><i data-lucide="repeat-2" aria-hidden="true"></i> Recorrências</button>
+            </div>
+          </nav>
+          <main class="fp-main">
+            <div class="fp-heading">
+              <div><p class="fp-minor">Dezembro de 2026</p><h2>Visão geral</h2></div>
+              <button type="button" class="fp-primary" data-route="Dia a dia → Lançamentos → Nova despesa"><i data-lucide="plus" aria-hidden="true"></i> Nova despesa</button>
+            </div>
+            <dl class="fp-balances">
+              <div><dt>Saldo nas contas</dt><dd>R$ 2.450,00</dd></div>
+              <div><dt>A vencer neste mês</dt><dd>R$ 1.120,00</dd></div>
+              <div><dt>Saldo projetado</dt><dd>R$ 1.330,00</dd></div>
+            </dl>
+            <div class="fp-dashboard-columns">
+              <section class="fp-panel">
+                <div class="fp-panel-title"><h3>Próximos vencimentos</h3><button type="button" class="fp-text-action" data-route="Dia a dia → Calendário → Agenda">Ver agenda</button></div>
+                <ul class="fp-records">
+                  <li><div><strong>Fatura do cartão</strong><span>10 dez</span></div><button type="button" data-route="Saldos e planejamento → Faturas → Conferir e pagar">Abrir fatura</button></li>
+                  <li><div><strong>Internet residencial</strong><span>15 dez</span></div><button type="button" data-route="Dia a dia → Lançamentos → Corrigir só esta ocorrência">Ver despesa</button></li>
+                  <li><div><strong>Assinatura digital</strong><span>20 dez</span></div><button type="button" data-route="Dia a dia → Lançamentos → Confirmar cobrança">Confirmar</button></li>
+                </ul>
+              </section>
+              <section class="fp-panel fp-links-panel">
+                <h3>Atalhos</h3>
+                <button type="button" data-route="Saldos e planejamento → Contas e movimentos → Nova receita">Registrar receita <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                <button type="button" data-route="Configuração → Recorrências → Editar regra">Alterar recorrência <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+                <button type="button" data-route="Saldos e planejamento → Projeção de caixa">Simular uma saída <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+              </section>
+            </div>
+            <p class="fp-location" aria-live="polite" hidden></p>
+          </main>
+        </div>
+      </div>
+    </section>
+    <section data-variant="Central de ações" aria-label="Central de ações" hidden>
+      <div class="fp-palette-label"><span class="fp-swatch" aria-hidden="true"></span><span data-color-label>Azul Aço · #3B5876</span></div>
+      <div class="fp-window fp-action-center" data-base="steel" data-palette="steel">
+        <header class="fp-chrome">
+          <strong class="fp-brand"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> InvestmentTracker</strong>
+          <div class="fp-areas"><span>Investimentos</span><strong>Finanças pessoais</strong></div>
+        </header>
+        <nav class="fp-tabs" aria-label="Áreas da central de ações">
+          <button type="button" aria-current="page" data-route="Início → Central de ações">Início</button>
+          <button type="button" data-route="Consultas → Calendário e histórico">Consultas</button>
+          <button type="button" data-route="Cadastros → Contas, cartões e categorias">Cadastros</button>
+        </nav>
+        <main class="fp-main">
+          <div class="fp-heading"><div><p class="fp-minor">Dezembro de 2026</p><h2>O que você quer fazer?</h2></div></div>
+          <div class="fp-action-grid">
+            <section class="fp-panel">
+              <h3><i data-lucide="plus" aria-hidden="true"></i> Registrar</h3>
+              <button type="button" class="fp-primary" data-route="Registrar → Despesas → Nova despesa">Nova despesa</button>
+              <button type="button" data-route="Registrar → Movimentações → Nova receita">Registrar receita</button>
+              <button type="button" data-route="Registrar → Movimentações → Transferência">Transferir entre contas</button>
+            </section>
+            <section class="fp-panel">
+              <h3><i data-lucide="clipboard-check" aria-hidden="true"></i> Conferir</h3>
+              <button type="button" data-route="Conferir → Despesas → Confirmar cobrança">Confirmar cobrança</button>
+              <button type="button" data-route="Conferir → Faturas → Conferir e pagar">Conferir ou pagar fatura</button>
+              <button type="button" data-route="Conferir → Calendário → Agenda">Ver vencimentos</button>
+            </section>
+            <section class="fp-panel">
+              <h3><i data-lucide="sliders-horizontal" aria-hidden="true"></i> Ajustar e planejar</h3>
+              <button type="button" data-route="Ajustar → Despesas → Corrigir só esta ocorrência">Corrigir lançamento</button>
+              <button type="button" data-route="Ajustar → Manutenção de despesas → Editar regra">Alterar recorrência</button>
+              <button type="button" data-route="Planejar → Projeção de caixa">Simular uma saída</button>
+            </section>
+          </div>
+          <section class="fp-panel fp-inbox">
+            <div class="fp-panel-title"><h3>Para conferir</h3><span class="fp-minor">2 lançamentos</span></div>
+            <ul class="fp-records">
+              <li><div><strong>Assinatura digital</strong><span>Cobrança prevista em 20 dez</span></div><button type="button" data-route="Conferir → Despesas → Confirmar cobrança">Confirmar cobrança</button></li>
+              <li><div><strong>Fatura do cartão</strong><span>Vencimento em 10 dez</span></div><button type="button" data-route="Conferir → Faturas → Conferir e pagar">Ver fatura</button></li>
+            </ul>
+          </section>
+          <p class="fp-location" aria-live="polite" hidden></p>
+        </main>
+      </div>
+    </section>
+    <section data-variant="Abas por assunto" aria-label="Abas por assunto" hidden>
+      <div class="fp-palette-label"><span class="fp-swatch" aria-hidden="true"></span><span data-color-label>Azul Cobalto · #2C56B1</span></div>
+      <div class="fp-window fp-workspace" data-base="cobalt" data-palette="cobalt">
+        <header class="fp-chrome">
+          <strong class="fp-brand"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i> InvestmentTracker</strong>
+          <div class="fp-areas"><span>Investimentos</span><strong>Finanças pessoais</strong></div>
+        </header>
+        <nav class="fp-tabs" aria-label="Assuntos de Finanças pessoais">
+          <button type="button" data-route="Visão geral → Calendário e histórico">Visão geral</button>
+          <button type="button" aria-current="page" data-view="entries">Despesas</button>
+          <button type="button" data-route="Faturas → Conferir e pagar">Faturas</button>
+          <button type="button" data-route="Caixa → Saldos e movimentações">Caixa</button>
+          <button type="button" data-route="Planejamento → Projeção de caixa">Planejamento</button>
+          <button type="button" data-route="Cadastros → Contas, cartões e categorias">Cadastros</button>
+        </nav>
+        <main class="fp-main">
+          <div class="fp-heading">
+            <div><p class="fp-minor">Dezembro de 2026</p><h2>Despesas</h2></div>
+            <button type="button" class="fp-primary" data-route="Despesas → Lançamentos do mês → Nova despesa"><i data-lucide="plus" aria-hidden="true"></i> Nova despesa</button>
+          </div>
+          <nav class="fp-subtabs" aria-label="Visualização de despesas">
+            <button type="button" data-view="entries" aria-pressed="true">Lançamentos do mês</button>
+            <button type="button" data-view="rules" aria-pressed="false">Recorrências</button>
+          </nav>
+          <section class="fp-panel fp-worklist" data-frame="entries" aria-label="Lançamentos do mês">
+            <ul class="fp-records">
+              <li>
+                <div><strong>Assinatura digital</strong><span>20 dez · Cobrança prevista · R$ 39,90</span></div>
+                <div class="fp-row-actions"><button type="button" data-route="Despesas → Lançamentos do mês → Confirmar cobrança">Confirmar cobrança</button><button type="button" class="fp-text-action" data-route="Despesas → Lançamentos do mês → Corrigir só esta ocorrência">Corrigir ocorrência</button></div>
+              </li>
+              <li>
+                <div><strong>Internet residencial</strong><span>15 dez · Vencimento · R$ 110,00</span></div>
+                <div class="fp-row-actions"><button type="button" data-route="Despesas → Lançamentos do mês → Registrar pagamento">Registrar pagamento</button><button type="button" class="fp-text-action" data-route="Despesas → Lançamentos do mês → Corrigir só esta ocorrência">Corrigir ocorrência</button></div>
+              </li>
+            </ul>
+          </section>
+          <section class="fp-panel fp-worklist" data-frame="rules" aria-label="Recorrências" hidden>
+            <ul class="fp-records">
+              <li><div><strong>Assinatura digital</strong><span>Mensal · Dia 20 · R$ 39,90</span></div><button type="button" data-route="Despesas → Recorrências → Editar regra → Aplicar a partir da competência">Editar regra da série</button></li>
+              <li><div><strong>Internet residencial</strong><span>Mensal · Dia 15 · R$ 110,00</span></div><button type="button" data-route="Despesas → Recorrências → Editar regra → Aplicar a partir da competência">Editar regra da série</button></li>
+            </ul>
+          </section>
+          <p class="fp-location" aria-live="polite" hidden></p>
+        </main>
+      </div>
+    </section>
+  </div>
+  <p class="fp-caption">Dados fictícios</p>
+</div>
+
+<style>
+  #fp-style-options { container-type: inline-size; font-family: "Segoe UI", system-ui, sans-serif; }
+  #fp-style-options *, #fp-style-options *::before, #fp-style-options *::after { box-sizing: border-box; }
+  #fp-style-options [hidden] { display: none !important; }
+  #fp-style-options .fp-window {
+    --fp-canvas: light-dark(#f4f7fb, #131a25);
+    --fp-surface: light-dark(#ffffff, #1c2635);
+    --fp-ink: light-dark(#192536, #edf2fa);
+    --fp-muted: light-dark(#4d6075, #b2c1d5);
+    --fp-line: light-dark(#d7e0ed, #39495f);
+    --fp-nav-text: #f1f6ff;
+    color: var(--fp-ink);
+    background: var(--fp-canvas);
+    border: 1px solid var(--fp-line);
+    border-radius: 14px;
+    overflow: hidden;
+    min-height: 680px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  #fp-style-options [data-palette="investment"] {
+    --fp-brand-color: light-dark(#315e99, #a5c8ff);
+    --fp-on-color: light-dark(#ffffff, #112b50);
+    --fp-soft: light-dark(#e7f0fc, #253e5b);
+    --fp-nav: light-dark(#213955, #17253a);
+  }
+  #fp-style-options [data-palette="steel"] {
+    --fp-brand-color: light-dark(#3b5876, #acc7e1);
+    --fp-on-color: light-dark(#ffffff, #182c40);
+    --fp-soft: light-dark(#e8eff7, #2b3c51);
+    --fp-nav: light-dark(#263e55, #1c2b3b);
+  }
+  #fp-style-options [data-palette="cobalt"] {
+    --fp-brand-color: light-dark(#2c56b1, #acbfff);
+    --fp-on-color: light-dark(#ffffff, #142c61);
+    --fp-soft: light-dark(#eaf0ff, #263965);
+    --fp-nav: light-dark(#22376a, #1a2852);
+  }
+  #fp-style-options .fp-window[data-appearance="light"] { color-scheme: light; }
+  #fp-style-options .fp-window[data-appearance="dark"] { color-scheme: dark; }
+  #fp-style-options .fp-palette-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    font-size: 13px;
+  }
+  #fp-style-options .fp-swatch { background: var(--fp-sample); width: 17px; height: 17px; border-radius: 4px; }
+  #fp-style-options [data-variant="Menu agrupado"] { --fp-sample: #315e99; }
+  #fp-style-options [data-variant="Central de ações"] { --fp-sample: #3b5876; }
+  #fp-style-options [data-variant="Abas por assunto"] { --fp-sample: #2c56b1; }
+  #fp-style-options .fp-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    flex-wrap: wrap;
+    padding: 12px 18px;
+    background: var(--fp-nav);
+    color: var(--fp-nav-text);
+  }
+  #fp-style-options .fp-brand, #fp-style-options .fp-areas, #fp-style-options .fp-heading, #fp-style-options .fp-panel-title {
+    display: flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+  }
+  #fp-style-options .fp-brand { font-weight: 650; }
+  #fp-style-options .fp-areas { font-size: 13px; }
+  #fp-style-options .fp-areas strong { background: var(--fp-soft); color: var(--fp-brand-color); border-radius: 7px; padding: 5px 8px; }
+  #fp-style-options .fp-shell { display: grid; grid-template-columns: minmax(168px, 22%) minmax(0, 1fr); min-height: 508px; }
+  #fp-style-options .fp-side { background: var(--fp-nav); color: var(--fp-nav-text); padding: 10px 12px 18px; }
+  #fp-style-options .fp-nav-group { display: grid; gap: 4px; margin: 12px 0; }
+  #fp-style-options .fp-nav-group > span { margin: 0 8px 4px; color: #d1def3; }
+  #fp-style-options .fp-window button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: inherit;
+    gap: 6px 8px;
+    padding: 7px 10px;
+    min-height: 37px;
+    border: 1px solid var(--fp-line);
+    border-radius: 7px;
+    background: var(--fp-surface);
+    color: var(--fp-ink);
+    font: inherit;
+    font-weight: 550;
+    line-height: 1.32;
+    cursor: pointer;
+  }
+  #fp-style-options .fp-window button:hover { background: var(--fp-soft); color: var(--fp-brand-color); }
+  #fp-style-options .fp-side button { justify-content: start; background: transparent; color: inherit; border-color: transparent; }
+  #fp-style-options .fp-side button[aria-current], #fp-style-options .fp-side button:hover { background: var(--fp-soft); color: var(--fp-brand-color); }
+  #fp-style-options .fp-main { display: grid; align-content: start; gap: 18px; min-width: 0; padding: clamp(14px, 3cqw, 27px); }
+  #fp-style-options .fp-main h2, #fp-style-options .fp-main h3, #fp-style-options .fp-main p { margin: 0; }
+  #fp-style-options .fp-main h2 { font-size: clamp(21px, 3cqw, 29px); letter-spacing: -.025em; font-weight: 680; line-height: 1.19; }
+  #fp-style-options .fp-main h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.25; font-weight: 650; }
+  #fp-style-options .fp-heading, #fp-style-options .fp-panel-title, #fp-style-options .fp-records li { justify-content: space-between; }
+  #fp-style-options .fp-window .fp-primary { background: var(--fp-brand-color); border-color: transparent; color: var(--fp-on-color); }
+  #fp-style-options .fp-window .fp-primary:hover { filter: brightness(.94); }
+  #fp-style-options .fp-window .fp-text-action { color: var(--fp-brand-color); background: transparent; border-color: transparent; padding-inline: 5px; }
+  #fp-style-options .fp-window .fp-menu-button { display: none; }
+  #fp-style-options .fp-minor { font-size: 12px; color: var(--fp-muted); }
+  #fp-style-options .fp-balances {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  #fp-style-options .fp-balances > div {
+    background: var(--fp-soft);
+    padding: 12px;
+    border-radius: 9px;
+  }
+  #fp-style-options .fp-balances dt { color: var(--fp-muted); }
+  #fp-style-options .fp-balances dd { margin: 5px 0 0; font-size: clamp(15px, 2cqw, 22px); font-weight: 650; font-variant-numeric: tabular-nums; }
+  #fp-style-options .fp-dashboard-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
+  #fp-style-options .fp-panel { min-width: 0; padding: 14px; border: 1px solid var(--fp-line); border-radius: 10px; background: var(--fp-surface); }
+  #fp-style-options .fp-records { list-style: none; margin: 0; padding: 0; }
+  #fp-style-options .fp-records li {
+    display: flex;
+    align-items: center;
+    gap: 6px 10px;
+    flex-wrap: wrap;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--fp-line);
+  }
+  #fp-style-options .fp-records li:last-child { border-bottom: 0; padding-bottom: 0; }
+  #fp-style-options .fp-records li > div:first-child { display: grid; gap: 2px; }
+  #fp-style-options .fp-records li span { color: var(--fp-muted); font-size: 12px; }
+  #fp-style-options .fp-records li strong { font-weight: 620; }
+  #fp-style-options .fp-links-panel, #fp-style-options .fp-action-grid .fp-panel { display: grid; gap: 8px; align-content: start; }
+  #fp-style-options .fp-links-panel button, #fp-style-options .fp-action-grid button { justify-content: start; }
+  #fp-style-options .fp-links-panel button > :last-child { margin-inline-start: auto; }
+  #fp-style-options .fp-links-panel h3, #fp-style-options .fp-action-grid h3 { margin-bottom: 4px; }
+  #fp-style-options .fp-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  #fp-style-options .fp-action-grid h3 i, #fp-style-options .fp-action-grid h3 svg { color: var(--fp-brand-color); flex: none; }
+  #fp-style-options .fp-tabs, #fp-style-options .fp-subtabs, #fp-style-options .fp-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  #fp-style-options .fp-tabs { padding: 6px clamp(14px, 3cqw, 27px); border-bottom: 1px solid var(--fp-line); background: var(--fp-surface); }
+  #fp-style-options .fp-tabs button, #fp-style-options .fp-subtabs button { background: transparent; border-color: transparent; }
+  #fp-style-options .fp-tabs button[aria-current], #fp-style-options .fp-subtabs button[aria-pressed="true"] { background: var(--fp-soft); color: var(--fp-brand-color); }
+  #fp-style-options .fp-worklist .fp-records li { padding: 13px 0; }
+  #fp-style-options .fp-main .fp-location {
+    padding: 10px 12px;
+    margin: 0;
+    background: var(--fp-soft);
+    color: var(--fp-brand-color);
+    border-radius: 7px;
+    overflow-wrap: anywhere;
+  }
+  #fp-style-options .fp-caption { margin: 7px 0 0; font-size: 12px; color: var(--muted-foreground); }
+  @container (max-width: 720px) {
+    #fp-style-options .fp-shell { grid-template-columns: minmax(145px, 24%) minmax(0, 1fr); }
+    #fp-style-options .fp-dashboard-columns { grid-template-columns: 1fr; }
+    #fp-style-options .fp-window { min-height: 790px; }
+  }
+  @container (max-width: 550px) {
+    #fp-style-options .fp-shell { grid-template-columns: 1fr; }
+    #fp-style-options .fp-window .fp-menu-button { display: inline-flex; justify-self: start; margin: 10px 14px 0; }
+    #fp-style-options .fp-side:not(.fp-side-open) { display: none; }
+    #fp-style-options .fp-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; padding: 4px 10px 9px; }
+    #fp-style-options .fp-nav-group { margin: 4px 0; gap: 0; align-content: start; }
+    #fp-style-options .fp-action-grid { grid-template-columns: 1fr; }
+    #fp-style-options .fp-action-grid .fp-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #fp-style-options .fp-action-grid h3 { grid-column: 1 / -1; }
+    #fp-style-options .fp-action-grid button { min-width: 0; white-space: normal; }
+    #fp-style-options .fp-balances { gap: 5px; }
+    #fp-style-options .fp-balances > div { padding: 7px 6px; }
+    #fp-style-options .fp-balances dt { font-size: 12px; }
+    #fp-style-options .fp-balances dd { overflow-wrap: anywhere; }
+    #fp-style-options .fp-main { gap: 14px; }
+    #fp-style-options .fp-panel { padding: 11px; }
+    #fp-style-options .fp-window { min-height: 975px; }
+  }
+  @container (max-width: 400px) {
+    #fp-style-options .fp-window { min-height: 1030px; }
+  }
+  @media (pointer: coarse) {
+    #fp-style-options .fp-window button { min-height: 44px; }
+  }
+</style>
+
+<script>
+  (() => {
+    const root = document.getElementById('fp-style-options');
+    const palettes = {
+      investment: { name: 'Azul Investimentos', color: '#315E99' },
+      steel: { name: 'Azul Aço', color: '#3B5876' },
+      cobalt: { name: 'Azul Cobalto', color: '#2C56B1' },
+    };
+    const config = { palette: 'original', appearance: 'auto' };
+    const windows = Array.from(root.querySelectorAll('.fp-window'));
+
+    function render() {
+      for (const preview of windows) {
+        const palette = config.palette === 'original' ? preview.dataset.base : config.palette;
+        const option = palettes[palette];
+        const variant = preview.closest('[data-variant]');
+        preview.dataset.palette = palette;
+        preview.dataset.appearance = config.appearance;
+        variant.style.setProperty('--fp-sample', option.color);
+        variant.querySelector('[data-color-label]').textContent = option.name + ' · ' + option.color;
+      }
+    }
+
+    root.addEventListener('click', event => {
+      const button = event.target.closest('button[data-route], button[data-view], button[data-menu]');
+      if (!button || !root.contains(button)) return;
+      const preview = button.closest('.fp-window');
+      const location = preview.querySelector('.fp-location');
+      if (button.hasAttribute('data-menu')) {
+        const open = preview.querySelector('.fp-side').classList.toggle('fp-side-open');
+        button.setAttribute('aria-expanded', String(open));
+      } else if (button.dataset.view) {
+        const view = button.dataset.view;
+        for (const frame of preview.querySelectorAll('[data-frame]')) frame.hidden = frame.dataset.frame !== view;
+        for (const control of preview.querySelectorAll('[data-view][aria-pressed]')) {
+          control.setAttribute('aria-pressed', String(control.dataset.view === view));
+        }
+        location.hidden = true;
+      } else {
+        location.hidden = false;
+        location.textContent = button.dataset.route;
+      }
+    });
+
+    render();
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({ container: root, onChange: render });
+      tweak.addSelect(config, 'palette', { label: 'Paleta', options: [
+        { value: 'original', label: 'Paleta da proposta' },
+        ...Object.entries(palettes).map(([value, option]) => ({ value, label: option.name })),
+      ] });
+      tweak.addSelect(config, 'appearance', { label: 'Aparência', options: [
+        { value: 'auto', label: 'Sistema' }, { value: 'light', label: 'Clara' }, { value: 'dark', label: 'Escura' },
+      ] });
+    }
+  })();
+</script>

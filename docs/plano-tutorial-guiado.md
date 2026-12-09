@@ -2,6 +2,8 @@
 
 Status: planejado, não implementado. Iniciativa independente do [chatbot](plano-chatbot.md), priorizada antes dele. Integra a fase de orientação do [plano técnico](plano-melhorias-tecnicas.md).
 
+Repriorização em **09/12/2026**: iniciar somente após a criação da base de demonstração e dos scripts de teste reutilizáveis. Usar dados fictícios e preparar roteiros repetíveis antes de desenvolver a experiência guiada. A rodada atual de dependências e CI não implementa o tutorial. FP-13 também está adiada, com retomada separada.
+
 ## Experiência proposta
 
 Ajuda acessível pelo menu e por ações contextuais, com roteiros curtos por tarefa. Ao iniciar, escurecer o restante da interface e destacar o elemento explicado, com título, descrição curta, próximo/anterior, progresso e sair. Permitir iniciar novamente e pular; não obrigar tutorial na primeira visita.
