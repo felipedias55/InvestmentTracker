@@ -21,23 +21,38 @@ jobs:
       run:
         working-directory: frontend/InvestmentTracker.Web
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/InvestmentTracker.Web/package-lock.json
       - run: npm install --global npm@12.0.2
-      - run: npm ci
+      - run: npm ci --no-audit
+        id: dependencies
+      - run: npm run audit:ci
+        id: audit
       - run: npm run lint
+        id: lint
       - run: npm run format:check
-      - run: npm test -- --watch=false
+        id: formatting
+      - run: npm run test:ci
+        id: unit
       - run: npm run build
+        id: build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:presentation
-      - uses: actions/upload-artifact@v7.0.2
+        id: presentation
+      - name: Quality summary
+        if: always()
+        shell: pwsh
+        working-directory: ${{ github.workspace }}
+        env:
+          QUALITY_STEPS_JSON: ${{ toJSON(steps) }}
+        run: ./scripts/Write-QualitySummary.ps1 -Title 'Frontend quality'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: presentation-results
@@ -53,36 +68,53 @@ jobs:
       # The fixture replaces the database name with its own InvestmentTracker_Tests_<guid>.
       ConnectionStrings__TestDatabase: 'Server=(localdb)\MSSQLLocalDB;Database=InvestmentTrackerTests;Trusted_Connection=True;TrustServerCertificate=True'
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v6.0.0
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           global-json-file: global.json
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/InvestmentTracker.Web/package-lock.json
+      - name: Restore and audit all backend dependencies
+        id: audit
+        run: |
+          dotnet restore tests/InvestmentTracker.UnitTests -p:DependencyAudit=true --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet restore tests/InvestmentTracker.IntegrationTests -p:DependencyAudit=true --force-evaluate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Start disposable SQL test instance
         shell: pwsh
         run: |
           SqlLocalDB.exe start MSSQLLocalDB
           if ($LASTEXITCODE -ne 0) { throw 'Could not start SQL LocalDB.' }
       - name: Backend unit tests
-        run: dotnet test tests/InvestmentTracker.UnitTests --configuration Release --logger trx --results-directory TestResults/unit
+        id: unit
+        run: dotnet test tests/InvestmentTracker.UnitTests --configuration Release --no-restore --logger trx --results-directory TestResults/unit
       - name: SQL integration tests
-        run: dotnet test tests/InvestmentTracker.IntegrationTests --configuration Release --logger trx --results-directory TestResults/integration
+        id: integration
+        run: dotnet test tests/InvestmentTracker.IntegrationTests --configuration Release --no-restore --logger trx --results-directory TestResults/integration
       - run: npm install --global npm@12.0.2
-      - run: npm ci
+      - run: npm ci --no-audit
+        id: dependencies
         working-directory: frontend/InvestmentTracker.Web
       - run: npx playwright install chromium
         working-directory: frontend/InvestmentTracker.Web
       - run: dotnet tool install --global dotnet-ef --version 10.0.11
       - name: Real API journeys in a disposable database
+        id: e2e
         run: npm run test:e2e
         working-directory: frontend/InvestmentTracker.Web
-      - uses: actions/upload-artifact@v7.0.2
+      - name: Quality summary
+        if: always()
+        shell: pwsh
+        env:
+          QUALITY_STEPS_JSON: ${{ toJSON(steps) }}
+        run: ./scripts/Write-QualitySummary.ps1 -Title 'Backend and API quality'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: backend-and-e2e-results

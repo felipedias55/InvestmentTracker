@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- Fail CI on missing audit data and high/critical advisories; keep moderate warnings visible. -->
+    <WarningsAsErrors Condition="'$(DependencyAudit)' == 'true'">$(WarningsAsErrors);NU1900;NU1903;NU1904;NU1905</WarningsAsErrors>
+  </PropertyGroup>
+</Project>
