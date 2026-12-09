@@ -45,4 +45,15 @@ describe('AssetSelector', () => {
     expect(selector.matches()).toHaveLength(75); expect(f.nativeElement.querySelectorAll('.choice')).toHaveLength(30); expect(f.nativeElement.querySelector('.selected').textContent).toContain('TEST75');
     selector.query.set('TEST75'); f.detectChanges(); expect(selector.visible().map(a => a.id)).toEqual([75]); expect(host.form.pristine).toBe(true);
   });
+  it('consumes Escape only while search is open, even before its previous DOM is removed', () => {
+    const { f, host, selector } = create(1); selector.toggle(); f.detectChanges();
+    const search = f.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    const first = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    search.dispatchEvent(first);
+    expect(first.defaultPrevented).toBe(true); expect(selector.open()).toBe(false);
+    const second = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    search.dispatchEvent(second);
+    expect(second.defaultPrevented).toBe(false);
+    expect(host.form.controls.assetId.value).toBe(1); expect(host.form.pristine).toBe(true);
+  });
 });

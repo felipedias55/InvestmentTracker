@@ -85,7 +85,7 @@
           },
           "configurations": {
             "ci": {
-              "runnerConfig": "vitest.ci.config.ts",
+              "runnerConfig": "vitest.ci.config.mts",
               "reporters": ["default", ["junit", { "outputFile": "test-results/unit/results.xml" }]]
             }
           }

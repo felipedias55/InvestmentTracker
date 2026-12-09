@@ -20,8 +20,12 @@ test('seleção visual mantém ids e valores ao cadastrar posição e confirmar 
   const before = await read(`portfolios/${portfolio.id}`); expect(before.positions).toHaveLength(1); expect(before.positions[0].assetId).toBe(asset.id); expect(Number(before.positions[0].investedAmount)).toBe(100);
   await page.getByRole('button', { name: 'Cadastrar saldo inicial', exact: true }).click(); await selector.getByRole('button', { name: 'Selecionar ativo', exact: true }).click();
   await selector.getByRole('searchbox', { name: 'Buscar ativo por código ou nome', exact: true }).fill(asset.ticker); await expect(selector.locator('.choice')).toHaveCount(0);
-  await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await expect(editor).toHaveCount(0);
-  await page.getByRole('button', { name: 'Editar ' + asset.ticker, exact: true }).click(); await expect(selector.getByRole('button', { name: 'Trocar ativo', exact: true })).toBeDisabled(); await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(selector.getByRole('searchbox', { name: 'Buscar ativo por código ou nome', exact: true })).toHaveCount(0);
+  await expect(selector.getByRole('button', { name: 'Selecionar ativo', exact: true })).toBeFocused();
+  await expect(editor).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(editor).toHaveCount(0);
+  await page.getByRole('button', { name: 'Editar ' + asset.ticker, exact: true }).click(); await expect(selector.getByRole('button', { name: 'Trocar ativo', exact: true })).toBeDisabled(); await page.keyboard.press('Escape'); await expect(editor).toHaveCount(0);
   await page.goto('/trades'); await page.locator('#analysis-portfolio').selectOption(String(portfolio.id)); await page.getByRole('button', { name: 'Registrar compra', exact: true }).click();
   const trade = page.getByRole('dialog', { name: 'Registrar compra', exact: true }), tradeSelector = trade.locator('app-asset-selector');
   await trade.locator('#trade-quantity').fill('1'); await trade.locator('#trade-price').fill('50'); await trade.locator('#trade-fees').fill('1');

@@ -59,6 +59,7 @@ export class AssetSelector implements ControlValueAccessor {
     this.close();
   }
   keyboard(event: KeyboardEvent) {
+    if (!this.open()) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); return; }
     if (this.disabled()) return;
     const buttons = this.results?.toArray().map(r => r.nativeElement) ?? [];

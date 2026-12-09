@@ -17,7 +17,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, Subscription } from 'rxjs';
+import { forkJoin, Subscription, timeout, TimeoutError } from 'rxjs';
 import { PortfolioPicker } from '../../shared/portfolio-picker';
 import { PortfolioService, PortfolioSummary } from '../portfolio/portfolio.service';
 import { AssetService, Asset } from '../assets/asset.service';
@@ -223,13 +223,18 @@ export class IncomePage {
     const input = { requestId: this.requestId, date: value.date, assetId: Number(value.assetId),
       amount, baseAmount: this.currency() !== this.summary()?.portfolio.baseCurrencyCode && value.baseAmount.trim() ? parseBrazilianNumber(value.baseAmount) : null, cashAssetId: Number(value.cashAssetId) || null, notes: value.notes.trim() || null };
     this.saving.set(true); this.error.set(''); this.success.set('');
-    this.http.post<IncomeReceipt>(`/api/portfolios/${this.id()}/income`, input).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.http.post<IncomeReceipt>(`/api/portfolios/${this.id()}/income`, input).pipe(timeout(30_000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false); this.requestId = createRequestId();
         this.success.set('Recebimento registrado. Proventos acumulados e saldo de destino atualizados. Nenhum aporte foi gerado.');
         this.formOpen.set(false); this.form.patchValue({ amount: '', baseAmount: '', notes: '' }); this.form.markAsUntouched(); this.load();
       },
-      error: error => { this.saving.set(false); this.error.set(apiError(error)); },
+      error: error => {
+        this.saving.set(false);
+        this.error.set(error instanceof TimeoutError
+          ? 'A confirmação do recebimento demorou mais que o esperado. Tente novamente; a mesma solicitação será verificada para evitar duplicidade.'
+          : apiError(error));
+      },
     });
   }
 }

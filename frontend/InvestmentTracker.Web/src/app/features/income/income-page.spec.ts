@@ -75,6 +75,22 @@ describe('IncomePage', () => {
     expect(retry.request.body.requestId).toBe(id);
     retry.flush(trade); flush(1, [trade]);
   });
+  it('releases a stalled receipt after timeout and retries the same operation without losing its draft', () => {
+    const component = initialize().componentInstance;
+    vi.useFakeTimers();
+    try {
+      component.openReceipt(); component.form.patchValue({ assetId: 10, amount: '20' }); component.save();
+      const pending = http.expectOne('/api/portfolios/1/income'); const requestId = pending.request.body.requestId;
+      expect(component.saving()).toBe(true);
+      vi.advanceTimersByTime(30_000);
+      expect(pending.cancelled).toBe(true); expect(component.saving()).toBe(false);
+      expect(component.formOpen()).toBe(true); expect(component.form.controls.amount.value).toBe('20');
+      expect(component.error()).toContain('mesma solicitação');
+      component.save(); const retry = http.expectOne('/api/portfolios/1/income');
+      expect(retry.request.body.requestId).toBe(requestId);
+      retry.flush(trade); flush(1, [trade]); expect(component.formOpen()).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
   it('credits the chosen balance and blocks nonpositive income', () => {
     const fixture = initialize(); const component = fixture.componentInstance;
     component.form.patchValue({ assetId: 10, amount: '0', cashAssetId: 5 });

@@ -2,6 +2,9 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend/InvestmentTracker.Web
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-minor, version-update:semver-patch]
     schedule:
       interval: weekly
       day: monday
@@ -12,7 +15,16 @@ updates:
       prefix: 'chore(deps)'
     groups:
       angular:
-        patterns: ['@angular/*', '@angular-devkit/*', 'angular-eslint', '@angular-eslint/*']
+        patterns:
+          [
+            '@angular/*',
+            '@angular-devkit/*',
+            'angular-eslint',
+            '@angular-eslint/*',
+            'typescript',
+            'typescript-eslint',
+            '@typescript-eslint/*',
+          ]
         update-types: [minor, patch]
       tooling:
         patterns: ['*']
@@ -20,6 +32,9 @@ updates:
 
   - package-ecosystem: nuget
     directory: /
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-minor, version-update:semver-patch]
     schedule:
       interval: weekly
       day: monday
@@ -38,6 +53,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    allow:
+      - dependency-name: '*'
+        update-types: [version-update:semver-minor, version-update:semver-patch]
     schedule:
       interval: weekly
       day: monday

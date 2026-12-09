@@ -1,4 +1,4 @@
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expect, test, type APIResponse, type Page } from '@playwright/test';
 
 const finance = '/api/personal-finance';
 
@@ -32,10 +32,7 @@ test('cadastros, despesas e fatura alimentam o calendário e a projeção sem al
   const portfolioBefore = await readPortfolio();
 
   const editor = page.getByRole('dialog');
-  const save = async () => {
-    await editor.getByRole('button', { name: 'Salvar', exact: true }).click();
-    await expect(editor).toBeHidden();
-  };
+  const save = () => saveFinanceDialog(page);
   const expenseRow = (name: string) => page.getByRole('article').filter({
     has: page.getByRole('heading', { name, exact: true }),
   });
@@ -174,8 +171,7 @@ test('orçamento, reserva vinculada e margem ajustam a disponibilidade da conta'
   await page.getByRole('combobox', { name: 'Conta', exact: true }).selectOption({ label: accountName + ' · BRL' });
   const editor = page.getByRole('dialog');
   const save = async () => {
-    await editor.getByRole('button', { name: 'Salvar', exact: true }).click();
-    await expect(editor).toBeHidden();
+    await saveFinanceDialog(page);
     await expect(page.getByRole('button', { name: 'Nova reserva' })).toBeEnabled();
   };
 
@@ -267,6 +263,14 @@ test('cartão e fatura exibem imagens próprias e recuperam a imagem do cartão 
   await save();
   await expect(preview).toHaveAttribute('src', cardUrl);
 });
+
+async function saveFinanceDialog(page: Page) {
+  const response = page.waitForResponse(r => new URL(r.url()).pathname.startsWith(finance + '/') && ['POST', 'PUT', 'PATCH'].includes(r.request().method()));
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar', exact: true }).click();
+  const saved = await response;
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
 
 async function json<T>(response: APIResponse): Promise<T> {
   await expect(response).toBeOK();

@@ -13,7 +13,7 @@ export default tseslint.config(
     ],
   },
   {
-    files: ['src/**/*.ts', 'e2e/**/*.ts', '*.ts'],
+    files: ['src/**/*.ts', 'e2e/**/*.ts', '*.ts', '*.mts'],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommended,

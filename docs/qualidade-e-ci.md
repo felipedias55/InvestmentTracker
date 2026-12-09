@@ -8,7 +8,7 @@ Esta rodada preserva o pipeline de testes e não cria deploy, base de demonstra�
 - O lockfile web foi atualizado dentro das faixas existentes: Angular core/Material 22.3.2, CLI/build 22.3.0 e Vitest 4.1.12. A auditoria do lockfile passou de 29 avisos para nenhum no momento da consulta. Isso é evidência datada, não garantia de ausência de avisos futuros.
 - `Directory.Build.props` habilita auditoria NuGet direta e transitiva. `dotnet restore -p:DependencyAudit=true --force-evaluate` bloqueia avisos altos/críticos e falhas na obtenção dos dados de auditoria. Avisos moderados continuam visíveis. Não há exclusão de advisories nem supressão das verificações.
 - `npm run audit:ci` verifica também as dependências de desenvolvimento e bloqueia severidades alta/crítica. `npm ci --no-audit` apenas separa instalação e auditoria: a etapa seguinte executa a verificação explicitamente.
-- `.github/dependabot.yml` configura atualizações semanais de npm, NuGet e GitHub Actions, com grupos de minor/patch e prefixos de commit em inglês. Mudanças principais continuam revisáveis separadamente. Não há merge automático; a configuração precisa chegar à branch padrão para o GitHub processá-la, e atualizações de segurança dependem das configurações do repositório.
+- `.github/dependabot.yml` configura atualizações semanais de npm, NuGet e GitHub Actions, com grupos de minor/patch e prefixos de commit em inglês. Regras `allow.update-types` limitam as atualizações rotineiras a minor/patch, sem restringir as atualizações de segurança. Mudanças principais ficam para uma atualização planejada. Angular, TypeScript e seus analisadores compartilham o grupo de compatibilidade. Não há merge automático; a configuração precisa chegar à branch padrão para o GitHub processá-la, e atualizações de segurança dependem das configurações do repositório.
 - Checkout, setup-node, setup-dotnet e upload-artifact usam SHAs completos verificados nas tags oficiais, com a versão de referência no comentário. Essa entrega usa pinning por SHA, não um lockfile de Actions.
 - `npm run test:ci` usa até dois workers Vitest, mantendo os timeouts e sem adicionar retries. Produz JUnit em `test-results/unit/results.xml`. A configuração local usual de `npm test` permanece disponível.
 - Apresentação e E2E produzem JSON nas respectivas pastas de resultados; apresentação também preserva trace em falhas. Os relatórios TRX, JUnit e de navegador seguem como artefatos por sete dias.
@@ -32,7 +32,22 @@ Validação local de 09/12/2026:
 
 A validação visual corrigiu o teste de restauração de rolagem para respeitar a altura disponível após o desaparecimento de um aviso transitório, conforme a regra já existente em `rememberContext`. Os rótulos dos filtros Categoria/Setor de Ativos passam a permanecer flutuantes para não se sobreporem ao valor restaurado com as opções assíncronas. A repetição também confere a separação entre rótulo e valor. Não houve alteração de regras financeiras ou de performance da aplicação.
 
-A consulta NuGet é feita nos projetos .NET e suas árvores, enquanto o `.esproj` do Angular é coberto pelo npm. O workflow atualizado ainda precisa ser enviado ao GitHub para validação hospedada; executar os comandos localmente não comprova uma execução remota.
+A consulta NuGet é feita nos projetos .NET e suas árvores, enquanto o `.esproj` do Angular é coberto pelo npm.
+
+### Revisão das execuções hospedadas — 09/12/2026
+
+Foram inspecionadas as execuções Quality #6 a #26 e os atualizadores do Dependabot desta rodada. Todas terminaram. Os erros de Quality se concentraram no mesmo cenário E2E do seletor de ativos; a #19 também registrou espera pelo segundo recebimento de proventos. As verificações de frontend, testes unitários e integração SQL passaram nessas execuções. O atualizador npm falhou ao tentar TypeScript 7, fora da faixa aceita pelo Angular atual, com erro de resolução agravado pela janela mínima de publicação dos pacotes.
+
+- O seletor agora só consome Escape enquanto sua busca está aberta, inclusive no intervalo anterior à remoção do DOM. O E2E também espera o fechamento e a restauração do foco antes de fechar o formulário. Um teste unitário cobre duas teclas sem renderização intermediária.
+- O teste de proventos aguarda e valida a resposta HTTP de cada registro antes de conferir o fechamento do formulário e a recarga. O trace da #19 mostrou uma segunda requisição pendente, sem resposta até o limite de 10 segundos do teste; não permite atribuir a demora definitivamente ao banco, à API ou ao proxy. Na aplicação, uma confirmação sem resposta deixa de bloquear indefinidamente: após 30 segundos, a interface libera a tentativa e preserva os valores e o mesmo request ID para a verificação idempotente. Um teste cobre cancelamento por timeout e nova tentativa sem trocar a solicitação. Não foi alterado o cálculo financeiro.
+- Uma ocorrência semelhante apareceu no E2E local de realização de fatura durante esta revisão. O salvamento dos cadastros e do planejamento de Finanças pessoais também passa a aguardar e validar a resposta de gravação antes de conferir o fechamento do diálogo. Os testes mantêm as verificações de valores, saldos e independência dos investimentos.
+- O Dependabot usa `allow.update-types`, pois `groups.update-types` apenas define agrupamentos e permitia PRs individuais de versões principais. A janela de publicação e as auditorias continuam habilitadas.
+- Push dispara o CI apenas na `main`; PRs e acionamento manual continuam cobertos. Isso evita a execução duplicada de push e PR para cada branch do Dependabot.
+- O ambiente jsdom simula também `scrollIntoView`, ausente nessa implementação de DOM, para que o teste de reorganização do Dashboard não registre um TypeError de API de navegador. Playwright continua verificando a rolagem real. A configuração Vitest usa extensão `.mts`, declarando explicitamente seu formato ESM sem alterar o tipo de módulo de toda a aplicação nem suprimir o aviso do Vite.
+
+Esses ajustes precisam ser enviados para produzir uma nova execução hospedada; os resultados anteriores não validam o código corrigido.
+
+Validação local final dos ajustes: 204 testes Angular aprovados com a configuração `.mts`, sem o TypeError de rolagem e sem o aviso anterior de módulo do Vite; os 34 E2E passaram em uma execução completa, em desktop e celular, e o wrapper confirmou a remoção da base temporária. Lint, formatação das configurações, análise das regras YAML e build de produção também passaram; o pacote inicial ficou em 470,75 kB. Os testes de navegador mantêm zero retries e não houve aumento global dos limites de tempo. O trace da primeira ocorrência local de espera ficou preservado em `local-reports/ci-diagnostics`, ignorado pelo Git.
 
 Referências: [auditoria NuGet](https://learn.microsoft.com/en-us/nuget/concepts/auditing-packages), [aviso Microsoft do PKCS](https://github.com/dotnet/announcements/issues/468), [configuração do Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference) e [segurança de dependências das Actions](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles).
 
@@ -83,7 +98,7 @@ Os testes jsdom recebem mocks explícitos de scrollTo e confirm (recusa por padr
 
 ## Workflow preparado
 
-`.github/workflows/quality.yml` é executado em push, pull request e acionamento manual, com dois jobs:
+`.github/workflows/quality.yml` é executado em push na `main`, pull request e acionamento manual, com dois jobs:
 
 | Job | Ambiente | Verificações |
 | --- | --- | --- |

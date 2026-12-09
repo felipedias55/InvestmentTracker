@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 
 // These browser APIs are intentionally simulated in unit tests; Playwright covers real behavior.
 window.scrollTo = vi.fn();
+Element.prototype.scrollIntoView = vi.fn();
 window.confirm = vi.fn(() => false);
 
 // jsdom does not implement native dialog methods. Browser verification covers the actual modal behavior.
