@@ -1,0 +1,146 @@
+<header class="page-header">
+  <div>
+    <h1>Movimentações</h1>
+    <p>Registre entradas, transferências e conferências de saldo nas suas contas.</p>
+  </div>
+  <button matButton="filled" type="button" [disabled]="loading() || !!loadError() || !available().length" (click)="open()">Nova movimentação</button>
+</header>
+
+@if (notice(); as saved) {
+  <p class="notice" role="status">
+    Movimentação registrada.
+    @if (saved.kind === 'BalanceAdjustment' && saved.destinationAmount !== null && saved.destinationCurrency) {
+      Diferença registrada: {{ displayMoney(saved.destinationAmount, saved.destinationCurrency) }}.
+    }
+  </p>
+}
+@if (loadError()) {
+  <p class="notice error" role="alert">{{ loadError() }}</p>
+  <button matButton="outlined" type="button" (click)="load()">Carregar novamente</button>
+} @else if (loading()) {
+  <p role="status">Carregando saldos e movimentações…</p>
+} @else if (overview(); as data) {
+  @if (!available().length) {
+    <section class="panel">
+      <h2>Cadastre uma conta para começar</h2>
+      <a matButton="outlined" routerLink="/personal-finance/catalogs/accounts">Abrir cadastro de contas</a>
+    </section>
+  }
+  @if (accounts().length) {
+    <section class="panel" aria-labelledby="balances-title">
+      <div class="section-header">
+        <div><h2 id="balances-title">Saldos por conta</h2><p>Em {{ displayDate(data.asOf) }}</p></div>
+        <label class="archived-toggle"><input type="checkbox" #archived [checked]="showArchived()" (change)="showArchived.set(archived.checked)"> Mostrar contas arquivadas</label>
+      </div>
+      <dl class="totals-grid" aria-label="Totais das contas ativas">
+        @for (total of data.totals; track total.currency) {
+          <div><dt>Saldo livre · {{ total.currency }}</dt><dd>{{ displayMoney(total.freeBalance, total.currency) }}</dd></div>
+          <div><dt>Benefícios · {{ total.currency }}</dt><dd>{{ displayMoney(total.restrictedBalance, total.currency) }}</dd></div>
+        }
+      </dl>
+      <ul class="records">
+        @for (account of listed(); track account.id) {
+          <li>
+            <div>
+              <strong>{{ account.name }}</strong>
+              <p>{{ account.currency }} · {{ account.restricted ? 'Saldo restrito' : 'Saldo livre' }}{{ account.archived ? ' · Arquivada' : '' }}</p>
+              @if (!account.restricted && !account.archived) {
+                <a routerLink="/personal-finance/projection" [queryParams]="{ accountId: account.id }">Projetar saldo</a>
+              }
+            </div>
+            <div class="balance" [class.negative]="account.negative && !privacy.hidden()">
+              <strong>{{ displayMoney(account.balance, account.currency) }}</strong>
+              @if (account.negative && !privacy.hidden()) { <p>Saldo negativo</p> }
+            </div>
+          </li>
+        } @empty { <li>Nenhuma conta ativa.</li> }
+      </ul>
+    </section>
+  }
+
+  <section class="panel" aria-labelledby="history-title">
+    <div class="section-header">
+      <h2 id="history-title">Histórico</h2>
+      <label class="month-filter">Mês <input type="month" #monthInput [value]="month()" [max]="dateLimit.slice(0, 7)" (change)="selectMonth(monthInput.value); monthInput.value = month()"></label>
+    </div>
+    @if (data.totals.length) {
+      <dl class="totals-grid" aria-label="Totais do mês por moeda">
+        @for (total of data.totals; track total.currency) {
+          <div><dt>Receitas · {{ total.currency }}</dt><dd>{{ displayMoney(total.income, total.currency) }}</dd></div>
+          <div><dt>Resgates extraordinários · {{ total.currency }}</dt><dd>{{ displayMoney(total.investmentWithdrawals, total.currency) }}</dd></div>
+          <div><dt>Destinações · {{ total.currency }}</dt><dd>{{ displayMoney(total.investmentAllocations, total.currency) }}</dd></div>
+        }
+      </dl>
+    }
+    <ul class="records">
+      @for (row of data.movements; track row.kind + ':' + row.id) {
+        <li>
+          <div>
+            <strong>{{ kindLabels[row.kind] }}</strong>
+            <p>{{ displayDate(row.date) }}{{ row.description ? ' · ' + row.description : '' }}</p>
+          </div>
+          <div class="movement-values">
+            @if (row.sourceAccountId !== null && row.sourceCurrency && row.sourceAmount !== null) {
+              <p>Origem: {{ displayAccount(row.sourceAccountId) }} · {{ displayMoney(row.sourceAmount, row.sourceCurrency) }}</p>
+            }
+            @if (row.destinationAccountId !== null && row.destinationCurrency && row.destinationAmount !== null) {
+              @if (row.kind === 'BalanceAdjustment' && row.balanceBefore !== null && row.observedBalance !== null) {
+                <p>{{ displayAccount(row.destinationAccountId) }} · Diferença {{ displayMoney(row.destinationAmount, row.destinationCurrency) }}</p>
+                <p>Calculado {{ displayMoney(row.balanceBefore, row.destinationCurrency) }} · Observado {{ displayMoney(row.observedBalance, row.destinationCurrency) }}</p>
+              } @else {
+                <p>Destino: {{ displayAccount(row.destinationAccountId) }} · {{ displayMoney(row.destinationAmount, row.destinationCurrency) }}</p>
+              }
+            }
+          </div>
+        </li>
+      } @empty { <li>Nenhuma movimentação registrada neste mês.</li> }
+    </ul>
+  </section>
+}
+
+@if (editing()) {
+  <app-edit-panel [editing]="true" title="Nova movimentação" [busy]="busy()" [error]="formError()" (closed)="close()">
+    <form #editorForm [formGroup]="form" appUnsavedChanges [appFormBusy]="busy()" (ngSubmit)="save(editorForm)">
+      <fieldset [disabled]="busy()">
+        <div class="form-grid">
+          <label class="full">Tipo de movimentação
+            <select formControlName="kind" (change)="changeKind()">
+              @for (option of formKinds; track option) { <option [value]="option">{{ kindLabels[option] }}</option> }
+            </select>
+          </label>
+          @if (needsSource) {
+            <label>Conta de origem
+              <select formControlName="sourceId" required>
+                <option [ngValue]="null">Selecione</option>
+                @for (account of cashAccounts(); track account.id) { <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}</option> }
+              </select>
+            </label>
+          }
+          @if (needsDestination) {
+            <label>{{ kind === 'BenefitCredit' ? 'Saldo de benefício' : 'Conta de destino' }}
+              <select formControlName="destinationId" required>
+                <option [ngValue]="null">Selecione</option>
+                @for (account of destinations; track account.id) { <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}</option> }
+              </select>
+            </label>
+          }
+          <label>Data efetiva<input type="date" formControlName="date" [min]="dateMinimum" [max]="dateLimit" required></label>
+          @if (kind === 'BalanceAdjustment') {
+            <label>Saldo observado {{ destination?.currency ?? '' }}<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="observedBalance" required></label>
+            <p class="full">O sistema registra a diferença entre o saldo calculado para a data e o saldo observado, com os dois valores no histórico.</p>
+          } @else {
+            <label>{{ kind === 'Transfer' ? 'Valor enviado' : 'Valor' }} {{ source?.currency ?? destination?.currency ?? '' }}<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required></label>
+            @if (foreignTransfer) {
+              <label>Valor recebido {{ destination?.currency }}<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="receivedAmount" required></label>
+            }
+          }
+          <label class="full">Descrição (opcional)<input type="text" formControlName="description" maxlength="250"></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button matButton="filled" type="submit" [disabled]="busy()">{{ busy() ? 'Registrando…' : 'Registrar' }}</button>
+        <button matButton="outlined" type="button" [disabled]="busy()" data-discard (click)="close()">Cancelar</button>
+      </div>
+    </form>
+  </app-edit-panel>
+}

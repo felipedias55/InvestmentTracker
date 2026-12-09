@@ -1,0 +1,103 @@
+<header class="page-header">
+  <div>
+    <h1>Manutenção de despesas</h1>
+    <p>Escolha uma recorrência e a partir de quando a nova regra deve valer.</p>
+  </div>
+  <a matButton="outlined" routerLink="/personal-finance/expenses">Ver lançamentos</a>
+</header>
+
+@if (notice()) { <p role="status">{{ notice() }}</p> }
+@if (pageError()) {
+  <p class="maintenance-error" role="alert">{{ pageError() }}</p>
+  <button matButton="outlined" type="button" (click)="load()">Carregar novamente</button>
+} @else if (loading()) {
+  <p role="status">Carregando recorrências…</p>
+} @else {
+  <section class="panel" aria-labelledby="maintenance-list">
+    <div class="section-header">
+      <h2 id="maintenance-list">Despesas recorrentes</h2>
+      <div class="maintenance-filters">
+        <label>Buscar recorrência
+          <input type="search" #query [value]="search()" (input)="search.set(query.value)">
+        </label>
+        <label>Situação
+          <select #currentStatus [value]="status()" (change)="status.set(currentStatus.value)">
+            <option value="all">Todas</option>
+            <option value="Active">Ativas</option>
+            <option value="Paused">Pausadas</option>
+            <option value="Ended">Encerradas</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <ul class="records">
+      @for (row of listed(); track row.id) {
+        <li>
+          <div>
+            <strong>{{ row.name }}</strong>
+            <p>{{ frequency(row.intervalMonths) }} · {{ amount(row) }} · {{ statusLabels[row.status] }}</p>
+            <p>{{ category(row) }} · {{ origin(row) }} · Desde {{ date(row.firstCompetence) }}</p>
+          </div>
+          <button matButton="outlined" type="button" (click)="edit(row)">Editar regra</button>
+        </li>
+      } @empty { <li>Nenhuma recorrência encontrada.</li> }
+    </ul>
+  </section>
+}
+
+@if (selected(); as row) {
+  <app-edit-panel [editing]="true" [busy]="busy()" [error]="editorError()" (closed)="close()" [title]="row.name">
+    <form #maintenanceForm [formGroup]="form" appUnsavedChanges [appFormBusy]="busy()" (ngSubmit)="save(maintenanceForm)">
+      <fieldset [disabled]="busy()" class="form-grid">
+        <label>Aplicar a partir da competência
+          <input type="date" #start [value]="from()" (change)="from.set(start.value)" required>
+        </label>
+        <div class="maintenance-actions">
+          <button matButton="outlined" type="button" [disabled]="!from() || previewing()" (click)="preview()">Carregar regra</button>
+          <button matButton="text" type="button" [disabled]="previewing()" (click)="preview(row.firstCompetence)">Desde o início</button>
+        </div>
+        @if (previewing()) { <p class="full" role="status">Consultando a regra…</p> }
+        @if (draft(); as rule) {
+          <p class="full">Regra a partir da ocorrência {{ rule.position + 1 }} · Competência {{ date(rule.competence) }}</p>
+          <label>Nova competência inicial
+            <input type="date" formControlName="competence" required>
+          </label>
+          <label>{{ row.credit ? 'Nova data inicial de cobrança' : 'Novo vencimento inicial' }}
+            <input type="date" formControlName="due" required>
+          </label>
+          <label>Intervalo em meses (12 para anual)
+            <input type="number" min="1" max="1200" step="1" formControlName="intervalMonths" required>
+          </label>
+          <label>Última competência (opcional)
+            <input type="date" [min]="form.controls.competence.value" formControlName="endCompetence">
+          </label>
+          <label>Valor por ocorrência · {{ row.currency }}
+            <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required>
+          </label>
+          <label>Categoria
+            <select formControlName="categoryId" required>
+              <option [ngValue]="0">Selecione</option>
+              @for (category of categories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="maintenance-checkbox"><input type="checkbox" formControlName="estimated"> Valor estimado</label>
+          <p class="full">A nova regra substitui as regras futuras. Pagamentos, cobranças confirmadas e ajustes individuais são preservados.</p>
+          @if (rule.preserved.length) {
+            <details class="full">
+              <summary>Ocorrências com registros preservados ({{ rule.preserved.length }})</summary>
+              <ul>
+                @for (item of rule.preserved; track item.position) { <li>{{ date(item.competence) }} · {{ item.fields }}</li> }
+              </ul>
+            </details>
+          }
+        }
+      </fieldset>
+      <div class="maintenance-actions">
+        <button matButton="filled" type="submit" [disabled]="busy() || previewing() || !draft() || from() !== loadedFrom()">Salvar regra</button>
+        <button matButton="outlined" type="button" [disabled]="busy()" data-discard (click)="close()">Voltar</button>
+      </div>
+    </form>
+  </app-edit-panel>
+}

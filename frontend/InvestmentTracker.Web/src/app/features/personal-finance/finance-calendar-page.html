@@ -1,0 +1,211 @@
+<section class="page">
+  <header class="page-header">
+    <h1>Calendário e histórico</h1>
+  </header>
+
+  <div class="calendar-controls">
+    <div class="segmented" role="group" aria-label="Visão do calendário">
+      @for (key of viewKeys; track key) {
+        <button type="button" [attr.aria-pressed]="view() === key" (click)="selectView(key)">{{ views[key].title }}</button>
+      }
+    </div>
+    <div class="segmented" role="group" aria-label="Escala do calendário">
+      <button type="button" [attr.aria-pressed]="!annualMode()" (click)="selectScale(false)">Mês</button>
+      <button type="button" [attr.aria-pressed]="annualMode()" (click)="selectScale(true)">Ano</button>
+    </div>
+  </div>
+  <p class="calendar-explanation">{{ views[view()].description }}</p>
+
+  <section class="panel filters" aria-label="Filtros do histórico">
+    <label class="search">Buscar lançamentos
+      <input type="search" maxlength="250" placeholder="Nome, estabelecimento ou observação" [value]="search()"
+        (input)="updateSearch($any($event.target).value)" (keydown.enter)="load()" />
+    </label>
+    <label>Conta
+      <select [value]="account()" (change)="account.set($any($event.target).value); load()">
+        <option value="">Todas as contas</option>
+        @for (option of report()?.options?.accounts ?? []; track option.id) {
+          <option [value]="option.id">{{ option.name }} · {{ option.currency }}{{ option.archived ? ' (arquivada)' : '' }}</option>
+        }
+      </select>
+    </label>
+    <label>Cartão
+      <select [value]="card()" (change)="card.set($any($event.target).value); load()">
+        <option value="">Todos os cartões</option>
+        @for (option of report()?.options?.cards ?? []; track option.id) {
+          <option [value]="option.id">{{ option.name }} · {{ option.currency }}{{ option.archived ? ' (arquivado)' : '' }}</option>
+        }
+      </select>
+    </label>
+    <label>Categoria
+      <select [value]="category()" (change)="category.set($any($event.target).value); load()">
+        <option value="">Todas as categorias</option>
+        @for (option of report()?.options?.categories ?? []; track option.id) {
+          <option [value]="option.id">{{ option.name }}{{ option.archived ? ' (arquivada)' : '' }}</option>
+        }
+      </select>
+    </label>
+    <div class="filter-actions">
+      <label class="review"><input type="checkbox" [checked]="forReview()" (change)="forReview.set($any($event.target).checked); load()" /> Para revisar</label>
+      @if (hasFilters()) { <button mat-button type="button" (click)="clearFilters()">Limpar filtros</button> }
+    </div>
+    @if (category() && view() !== 'Competence') {
+      <small class="filter-note">Faturas encontradas pela categoria das compras exibem o valor integral da cobrança ou do pagamento.</small>
+    }
+  </section>
+
+  <div class="calendar-layout" [attr.aria-busy]="loading()">
+    <section class="panel calendar" aria-label="Navegação por período">
+      <div class="period-nav">
+        <button type="button" class="step" [attr.aria-label]="annualMode() ? 'Ano anterior' : 'Mês anterior'"
+          (click)="shiftPeriod(-1)">‹</button>
+        @if (annualMode()) {
+          <input type="number" aria-label="Ano do calendário" min="1" max="9999" [value]="year()" (change)="selectYear($any($event.target).value)" />
+        } @else {
+          <input type="month" aria-label="Mês do calendário" min="0001-01" max="9999-12" [value]="period()"
+            (change)="selectPeriod($any($event.target).value)" />
+        }
+        <button type="button" class="step" [attr.aria-label]="annualMode() ? 'Próximo ano' : 'Próximo mês'"
+          (click)="shiftPeriod(1)">›</button>
+      </div>
+      @if (annualMode()) {
+        <div class="year-grid">
+          @for (month of report()?.months ?? []; track month.date.slice(5)) {
+            <button type="button" [disabled]="!month.date.startsWith(period().slice(0, 4)) || !!error()" (click)="openMonth(month.date)">
+              <strong>{{ displayMonth(month.date) }}</strong>
+              <small>{{ month.count }} {{ month.count === 1 ? 'lançamento' : 'lançamentos' }}</small>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="month-grid">
+          @for (weekday of weekdays; track weekday) { <span class="weekday">{{ weekday }}</span> }
+          @for (_ of blanks(); track $index) { <span aria-hidden="true"></span> }
+          @for (periodDay of report()?.days ?? []; track periodDay.date.slice(8)) {
+            <button type="button" [disabled]="!periodDay.date.startsWith(period()) || !!error()" [attr.aria-current]="periodDay.date === report()?.today ? 'date' : null"
+              [attr.aria-pressed]="periodDay.date === day()" [attr.aria-label]="displayDay(periodDay.date) + ', ' + periodDay.count + (periodDay.count === 1 ? ' lançamento' : ' lançamentos')"
+              (click)="selectDay(periodDay.date)">
+              <strong>{{ +periodDay.date.slice(8) }}</strong>
+              @if (periodDay.count) { <small class="day-count" aria-hidden="true">{{ periodDay.count }}</small> }
+            </button>
+          }
+        </div>
+      }
+      @if (day()) { <button mat-button type="button" (click)="selectDay(null)">Ver mês inteiro</button> }
+      @if (loading()) { <p class="calendar-explanation" role="status">Atualizando calendário…</p> }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+        <button mat-button type="button" (click)="load()">Tentar novamente</button>
+      }
+    </section>
+
+    @if (report(); as data) {
+      @if (!loading() && !error()) {
+        <section class="panel summaries" aria-label="Totais do calendário">
+          @if (day(); as selectedDay) {
+            <h2>Totais de {{ displayDate(selectedDay) }}</h2>
+            <ng-container *ngTemplateOutlet="totals; context: { $implicit: data.selected.totals }" />
+          }
+          @if (activeMonth(); as month) {
+            @if (!annualMode()) {
+              <h2>Totais do mês · {{ displayedMonth() }}</h2>
+              <ng-container *ngTemplateOutlet="totals; context: { $implicit: month.totals }" />
+            }
+          }
+          <h2>Totais do ano · {{ year() }}</h2>
+          <ng-container *ngTemplateOutlet="totals; context: { $implicit: data.annual.totals }" />
+        </section>
+      }
+    }
+  </div>
+
+  @if (report(); as data) {
+    @if (!loading() && !error()) {
+      @if (data.earlierOverdueCount) {
+        <section class="panel overdue">
+          <h2>Vencidos antes do período</h2>
+          @if (data.earlierOverdueCount > data.earlierOverdue.length) {
+            <p>Exibindo {{ data.earlierOverdue.length }} de {{ data.earlierOverdueCount }}. Consulte os meses anteriores para ver os demais.</p>
+          }
+          <ul class="entry-list">
+            @for (entry of data.earlierOverdue; track entry.id) {
+              <li><ng-container *ngTemplateOutlet="entryRow; context: { $implicit: entry }" /></li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (data.categories.length) {
+        <section class="panel">
+          <h2>Por categoria</h2>
+          <ul class="category-grid">
+            @for (item of data.categories; track item.id) {
+              <li>
+                <button mat-button type="button" (click)="selectCategory(item.id)" [attr.aria-pressed]="category() === '' + item.id">{{ item.name }}</button>
+                <ng-container *ngTemplateOutlet="totals; context: { $implicit: item.totals }" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="panel">
+        <div class="history-title">
+          <h2>Lançamentos · {{ day() ? displayDate(day()!) : annualMode() ? year() : displayedMonth() }}</h2>
+          <span>{{ data.total }} {{ data.total === 1 ? 'registro' : 'registros' }}</span>
+        </div>
+        @if (!data.entries.length) { <p>Nenhum lançamento para o período e os filtros selecionados.</p> }
+        <ul class="entry-list">
+          @for (entry of data.entries; track entry.id) {
+            <li><ng-container *ngTemplateOutlet="entryRow; context: { $implicit: entry }" /></li>
+          }
+        </ul>
+        @if (pageCount() > 1) {
+          <nav class="pagination" aria-label="Paginação dos lançamentos">
+            <button mat-button type="button" [disabled]="data.page === 1" (click)="load(data.page - 1)">Página anterior</button>
+            <span>{{ data.page }} de {{ pageCount() }}</span>
+            <button mat-button type="button" [disabled]="data.page === pageCount()" (click)="load(data.page + 1)">Próxima página</button>
+          </nav>
+        }
+      </section>
+    }
+  }
+</section>
+
+<ng-template #totals let-values>
+  @if (values.length) {
+    <dl class="totals">
+      @for (total of values; track total.currency + total.kind) {
+        <div><dt>{{ displayKind(total.kind) }}</dt><dd>{{ displayMoney(total) }}</dd></div>
+      }
+    </dl>
+  } @else { <p class="calendar-explanation">Sem valores no período.</p> }
+</ng-template>
+
+<ng-template #entryRow let-entry>
+  <div class="entry-main">
+    <time [attr.datetime]="entry.date">{{ displayDate(entry.date) }}</time>
+    <div>
+      <a [routerLink]="['/personal-finance', entry.link.page]" [queryParams]="linkParams(entry.link)">{{ entry.name }}</a>
+      <div class="entry-meta">
+        <span>{{ displayKind(entry.kind) }}</span>
+        @if (entry.categoryId) { <span>{{ categoryNames().get(entry.categoryId) }}</span> }
+        @if (entry.merchant) { <span>{{ entry.merchant }}</span> }
+        @if (entry.overdue) { <strong class="late">Atrasado</strong> }
+        @if (entry.forReview) { <strong>Para revisar</strong> }
+      </div>
+      @if (entry.notes) { <p class="entry-note">{{ entry.notes }}</p> }
+      @if (entry.detail) { <p class="entry-note">{{ entry.detail }}</p> }
+    </div>
+  </div>
+  <div class="entry-amounts">
+    @for (leg of entry.amounts; track leg.kind) {
+      <div>
+        @if (entry.kind === 'Transfer') { <small>{{ displayKind(leg.kind) }}</small> }
+        <strong>{{ displayMoney(leg) }}</strong>
+        @if (leg.accountId) { <small>{{ accountNames().get(leg.accountId) }}</small> }
+      </div>
+    }
+    @if (entry.equivalent) { <small>Valor previsto na conta · {{ displayMoney(entry.equivalent) }}</small> }
+  </div>
+</ng-template>

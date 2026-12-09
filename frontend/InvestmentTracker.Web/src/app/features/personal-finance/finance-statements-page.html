@@ -1,0 +1,255 @@
+<header class="page-header">
+  <div>
+    <h1>Faturas</h1>
+    <p>Confira as cobranças do cartão e registre os pagamentos por mês de fechamento.</p>
+  </div>
+  @if (statement(); as row) {
+    @if (!row.saved) {
+      <button matButton="filled" type="button" [disabled]="busy()" (click)="generate()">Gerar fatura</button>
+    } @else {
+      <button matButton="filled" type="button" [disabled]="busy()" (click)="open({ mode: 'payment' })">Registrar pagamento</button>
+    }
+  }
+</header>
+
+@if (catalogReady() && cards().length) {
+  <div class="cycle-filters" aria-label="Selecionar fatura" role="group">
+    <label for="statement-card">Cartão
+      <select id="statement-card" #card [value]="cardId()" [disabled]="busy()" (change)="select(card.value, month.value)">
+        @for (item of cards(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === cardId()">{{ item.name }} · {{ item.currency }}{{ item.archived ? ' · Arquivado' : '' }}</option>
+        }
+      </select>
+    </label>
+    <label for="statement-cycle">Mês de fechamento
+      <input id="statement-cycle" type="month" #month [value]="cycle()" [disabled]="busy()" (change)="select(card.value, month.value); month.value = cycle()">
+    </label>
+  </div>
+}
+
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+@if (pageError()) {
+  <p class="notice error" role="alert">{{ pageError() }}</p>
+  <button matButton="outlined" type="button" [disabled]="busy()" (click)="catalogReady() ? load() : loadCatalog()">Carregar novamente</button>
+} @else if (loading()) {
+  <p role="status">Carregando fatura…</p>
+} @else if (catalogReady() && !cards().length) {
+  <section class="panel">
+    <h2>Cadastre um cartão de crédito</h2>
+    <a matButton="outlined" routerLink="/personal-finance/catalogs/cards">Abrir cadastro de cartões</a>
+  </section>
+}
+
+@if (statement(); as row) {
+  @if (row.openStatements.length > 1 || (row.openStatements.length === 1 && row.openStatements[0].cycle !== row.cycle)) {
+    <details class="panel open-statements" open>
+      <summary>Faturas em aberto deste cartão</summary>
+      <ul class="records">
+        @for (open of row.openStatements; track open.cycle) {
+          <li>
+            <div class="invoice-identity">
+              <app-finance-image [primary]="statementImage(row.cardId, open.cycle, open.imageVersion)"
+                [fallback]="cardImage(row.cardId, row.cardImageVersion)" aria-hidden="true" />
+              <div>
+                <strong>{{ formatMonth(open.cycle) }} · {{ money(open.balance, row.currency) }}</strong>
+                <p>Vencimento {{ formatDate(open.dueDate) }}{{ !privacy.hidden() && open.overdue ? ' · Em atraso' : '' }}{{ !privacy.hidden() && open.partial ? ' · Parcial' : '' }}</p>
+                @if (open.includesForecast) { <p>Inclui cobranças previstas</p> }
+              </div>
+            </div>
+            @if (open.cycle !== row.cycle) {
+              <button matButton="text" type="button" [disabled]="busy()" (click)="select(row.cardId.toString(), open.cycle)">Abrir fatura</button>
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+  <section class="panel" aria-labelledby="statement-summary">
+    <div class="section-header">
+      <div class="invoice-identity primary-invoice">
+        <app-finance-image [primary]="statementImage(row.cardId, row.cycle, row.imageVersion)"
+          [fallback]="cardImage(row.cardId, row.cardImageVersion)" aria-hidden="true" />
+        <div>
+          <h2 id="statement-summary">{{ row.cardName }} · {{ formatMonth(row.cycle) }}</h2>
+          <p>Fecha em {{ formatDate(row.closingDate) }} · Vence em {{ formatDate(row.dueDate) }}</p>
+          <p>{{ row.plannedAccountId === null ? 'Conta de pagamento a definir' : 'Conta prevista: ' + labelAccount(row.plannedAccountId) }}</p>
+        </div>
+      </div>
+      <div class="row-actions">
+        @if (!privacy.hidden() && row.overdue) { <strong class="late">Em atraso</strong> }
+        <a matButton="outlined" routerLink="/personal-finance/projection" [queryParams]="{ cardId: row.cardId, cycle: row.cycle }">Projetar até o vencimento</a>
+        <button matButton="outlined" type="button" [disabled]="busy()" (click)="open({ mode: 'settings' })">Datas e conferência</button>
+        <button matButton="outlined" type="button" [disabled]="busy()" (click)="open({ mode: 'image' })">Imagem da fatura</button>
+      </div>
+    </div>
+    <dl class="totals-grid" aria-label="Valores da fatura">
+      <div><dt>Total calculado</dt><dd>{{ money(row.total, row.currency) }}</dd></div>
+      <div><dt>Pagamentos registrados</dt><dd>{{ money(row.paid, row.currency) }}</dd></div>
+      <div class="pending"><dt>Saldo pendente</dt><dd>{{ money(row.balance, row.currency) }}</dd></div>
+      @if (row.officialTotal !== null && row.difference !== null) {
+        <div><dt>Total oficial</dt><dd>{{ money(row.officialTotal, row.currency) }}</dd></div>
+        <div><dt>Diferença (oficial menos calculado)</dt><dd>{{ money(row.difference, row.currency) }}</dd></div>
+      }
+      @if (row.creditFromPrevious !== '0.00' || privacy.hidden()) {
+        <div><dt>Crédito recebido de ciclos anteriores</dt><dd>{{ money(row.creditFromPrevious, row.currency) }}</dd></div>
+      }
+      @if (row.creditForNext !== '0.00' || privacy.hidden()) {
+        <div><dt>Crédito para o próximo ciclo</dt><dd>{{ money(row.creditForNext, row.currency) }}</dd></div>
+      }
+    </dl>
+
+    <h3>Previsão do ciclo</h3>
+    <dl class="totals-grid">
+      <div><dt>Cobranças ainda previstas</dt><dd>{{ money(row.forecastCharges, row.currency) }}</dd></div>
+      <div><dt>Saldo projetado da fatura</dt><dd>{{ money(row.forecastBalance, row.currency) }}</dd></div>
+      @if (row.forecastCreditForNext !== '0.00' || privacy.hidden()) {
+        <div><dt>Crédito projetado para o próximo ciclo</dt><dd>{{ money(row.forecastCreditForNext, row.currency) }}</dd></div>
+      }
+      @if (row.accountForecast !== null && row.plannedAccountCurrency && row.plannedAccountCurrency !== row.currency) {
+        <div><dt>Equivalente na conta prevista</dt><dd>{{ money(row.accountForecast, row.plannedAccountCurrency) }}</dd></div>
+      }
+    </dl>
+    @if (row.missingEquivalent && !privacy.hidden()) {
+      <p class="notice" role="status">Informe o equivalente na moeda da conta para completar a previsão.</p>
+    }
+    @if (row.plannedAccountCurrency && row.plannedAccountCurrency !== row.currency && row.forecastBalance !== '0.00') {
+      <button matButton="outlined" type="button" [disabled]="busy()" (click)="open({ mode: 'equivalent' })">Informar equivalente</button>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="statement-lines">
+    <div class="section-header">
+      <h2 id="statement-lines">Compras, parcelas e ajustes</h2>
+      <button matButton="outlined" type="button" [disabled]="busy()" (click)="open({ mode: 'adjustment' })">Adicionar ajuste</button>
+    </div>
+    <ul class="records">
+      @for (line of row.lines; track line.expenseId + ':' + line.position + ':' + line.creditRequestId) {
+        <li>
+          <div>
+            <strong>{{ line.name }}</strong>
+            <p>{{ line.kind === 'Forecast' ? 'Prevista' : line.kind === 'CardCredit' ? 'Estorno no cartão' : 'Confirmada' }}
+              · {{ formatDate(line.date) }}
+              @if (line.installments && line.kind !== 'CardCredit') { · Parcela {{ line.position + 1 }} de {{ line.installments }} }
+            </p>
+            <p>Competência {{ formatDate(line.competence) }}</p>
+            @if (line.suggestedCycle !== row.cycle) { <p>Ciclo sugerido pela data: {{ formatMonth(line.suggestedCycle) }}</p> }
+          </div>
+          <div class="record-end">
+            <strong>{{ money(line.amount, row.currency) }}</strong>
+            <button matButton="text" type="button" [disabled]="busy()" (click)="open({ mode: 'move', line })">Alterar fatura</button>
+          </div>
+        </li>
+      }
+      @for (adjustment of row.adjustments; track adjustment.id) {
+        <li>
+          <div><strong>{{ adjustment.description }}</strong><p>{{ adjustment.kind === 'Fee' ? 'Encargo' : 'Crédito manual' }}</p></div>
+          <div class="record-end">
+            <strong>{{ money(adjustment.kind === 'Credit' ? '-' + adjustment.amount : adjustment.amount, row.currency) }}</strong>
+            <button matButton="text" type="button" [disabled]="busy()" (click)="open({ mode: 'adjustment', adjustment })">Corrigir ajuste</button>
+          </div>
+        </li>
+      }
+      @if (!row.lines.length && !row.adjustments.length) { <li>Nenhuma cobrança ou ajuste neste ciclo.</li> }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="statement-payments">
+    <h2 id="statement-payments">Pagamentos</h2>
+    <ul class="records">
+      @for (payment of row.payments; track payment.id) {
+        <li>
+          <div>
+            <strong>{{ formatDate(payment.date) }} · {{ labelAccount(payment.accountId) }}</strong>
+            <p>Pago na fatura: {{ money(payment.amount, payment.currency) }}</p>
+            <p>Debitado da conta: {{ money(payment.accountAmount, payment.accountCurrency) }}</p>
+            @if (payment.notes) { <p>{{ payment.notes }}</p> }
+          </div>
+          <button matButton="text" type="button" [disabled]="busy()" (click)="open({ mode: 'payment', payment })">Corrigir pagamento</button>
+        </li>
+      } @empty { <li>Nenhum pagamento registrado nesta fatura.</li> }
+    </ul>
+  </section>
+}
+
+@if (editor(); as editing) {
+  @if (statement(); as row) {
+    <app-edit-panel [editing]="true" [busy]="busy() || imageBusy()" [error]="formError()" [title]="editorTitle()" (closed)="close()">
+      <form #editorForm [formGroup]="form" appUnsavedChanges [appFormBusy]="busy() || imageBusy()" (ngSubmit)="save(editorForm)">
+        <fieldset [disabled]="busy()">
+          <div class="form-grid">
+            @switch (editing.mode) {
+              @case ('image') {
+                <app-finance-image-picker class="full" label="Imagem deste ciclo"
+                  [url]="statementImage(row.cardId, row.cycle, row.imageVersion)" [version]="row.imageVersion"
+                  [fallback]="cardImage(row.cardId, row.cardImageVersion)" [change]="form.controls.imageChange.value"
+                  (changed)="changeImage($event)" (busy)="imageBusy.set($event)" />
+                <p class="full">A imagem do cartão é usada como padrão para as faturas.</p>
+              }
+              @case ('settings') {
+                <label>Fechamento<input type="date" formControlName="closing" required></label>
+                <label>Vencimento<input type="date" formControlName="due" required></label>
+                <label class="full" for="statement-planned">Conta prevista
+                  <select id="statement-planned" formControlName="accountId">
+                    <option [ngValue]="null">A definir</option>
+                    @for (account of accountOptions; track account.id) {
+                      <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}{{ account.archived ? ' · Arquivada' : '' }}</option>
+                    }
+                  </select>
+                </label>
+                <label>Total oficial em {{ row.currency }} (opcional)
+                  <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="official">
+                </label>
+                <p class="full">Informe o total mostrado pelo emissor antes dos pagamentos deste ciclo.</p>
+              }
+              @case ('equivalent') {
+                <p class="full">Saldo projetado nesta fatura: {{ money(row.forecastBalance, row.currency) }}</p>
+                <label class="full">Valor equivalente em {{ row.plannedAccountCurrency }}
+                  <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="equivalent">
+                </label>
+              }
+              @case ('move') {
+                <p class="full">{{ editing.line.name }} · {{ money(editing.line.amount, row.currency) }}</p>
+                <label>Mês da fatura de destino<input type="month" formControlName="destinationCycle" required></label>
+              }
+              @case ('adjustment') {
+                <label for="statement-adjustment">Tipo
+                  <select id="statement-adjustment" formControlName="kind"><option value="Fee">Encargo</option><option value="Credit">Crédito</option></select>
+                </label>
+                <label>Valor em {{ row.currency }}
+                  <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required>
+                </label>
+                <label class="full">Descrição<input type="text" formControlName="description" maxlength="160" required></label>
+              }
+              @case ('payment') {
+                <label class="full" for="statement-payment-account">Conta de pagamento
+                  <select id="statement-payment-account" formControlName="accountId" required>
+                    <option [ngValue]="null">Selecione</option>
+                    @for (account of accountOptions; track account.id) {
+                      <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}{{ account.archived ? ' · Arquivada' : '' }}</option>
+                    }
+                  </select>
+                </label>
+                <label>Data efetiva<input type="date" formControlName="date" [max]="row.today" required></label>
+                <label>Valor quitado em {{ row.currency }}
+                  <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required>
+                </label>
+                @if (crossCurrency) {
+                  <label>Valor debitado em {{ selectedAccount?.currency }}
+                    <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="accountAmount" required>
+                  </label>
+                }
+                <label class="full">Observação (opcional)<input type="text" formControlName="notes" maxlength="400"></label>
+              }
+            }
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button matButton="filled" type="submit" [disabled]="busy() || imageBusy() || (editing.mode === 'image' && !form.controls.imageChange.value)">
+            {{ busy() ? 'Salvando…' : 'Salvar' }}
+          </button>
+          <button matButton="outlined" type="button" [disabled]="busy() || imageBusy()" data-discard (click)="close()">Voltar</button>
+        </div>
+      </form>
+    </app-edit-panel>
+  }
+}

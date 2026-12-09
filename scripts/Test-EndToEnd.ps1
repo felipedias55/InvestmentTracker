@@ -1,4 +1,7 @@
-﻿param([string]$SqlInstance = '(localdb)\MSSQLLocalDB')
+﻿param(
+    [string]$SqlInstance = '(localdb)\MSSQLLocalDB',
+    [string]$Spec
+)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
@@ -18,12 +21,16 @@ try {
     Write-Host "Base temporária: $databaseName"
     Push-Location $projectRoot
     try {
-        & dotnet run --project InvestmentTracker.Api --no-launch-profile -- --SeedCatalogs true --Logging:LogLevel:Default Warning
+        & dotnet run --configuration Release --project InvestmentTracker.Api --no-launch-profile -- --SeedCatalogs true --Logging:LogLevel:Default Warning
         if ($LASTEXITCODE -ne 0) { throw 'Não foi possível preparar a base temporária.' }
+        & dotnet ef database update --no-build --configuration Release --context PersonalFinanceDbContext --project InvestmentTracker.PersonalFinance.Infrastructure --startup-project InvestmentTracker.Api --connection $connection.ConnectionString -- --Logging:LogLevel:Default Warning
+        if ($LASTEXITCODE -ne 0) { throw 'Não foi possível preparar Finanças pessoais na base temporária.' }
     } finally { Pop-Location }
     Push-Location (Join-Path $projectRoot 'frontend/InvestmentTracker.Web')
     try {
-        & npx.cmd playwright test
+        $testArgs = @('playwright', 'test')
+        if ($Spec) { $testArgs += $Spec }
+        & npx.cmd @testArgs
         $testExitCode = $LASTEXITCODE
     } finally { Pop-Location }
 } finally {

@@ -6,6 +6,9 @@
   <Project Path="InvestmentTracker.Api/InvestmentTracker.Api.csproj" Id="ed3f29b8-a48c-41cf-b5a0-1e61637135cc" />
   <Project Path="InvestmentTracker.Application/InvestmentTracker.Application.csproj" Id="6eb30716-7a0c-4c4d-b1f0-b5ec93951ae5" />
   <Project Path="InvestmentTracker.Domain/InvestmentTracker.Domain.csproj" Id="b2da4333-dd13-4389-a21d-9186738be443" />
+  <Project Path="InvestmentTracker.PersonalFinance.Domain/InvestmentTracker.PersonalFinance.Domain.csproj" />
+  <Project Path="InvestmentTracker.PersonalFinance.Application/InvestmentTracker.PersonalFinance.Application.csproj" />
+  <Project Path="InvestmentTracker.PersonalFinance.Infrastructure/InvestmentTracker.PersonalFinance.Infrastructure.csproj" />
   <Project Path="InvestmentTracker.Infrastructure/InvestmentTracker.Infrastructure.csproj" Id="10b85c51-1b7b-4d70-95c0-74e731a4e8f8">
     <BuildDependency Project="InvestmentTracker.Application/InvestmentTracker.Application.csproj" />
   </Project>

@@ -10,6 +10,7 @@ const paths: Record<string, string> = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   home: 'm3 10 9-7 9 7v11h-6v-7H9v7H3Z',
   wallet: 'M3 5h16v4H3V5Zm0 4h18v12H3V9Zm13 5h5',
+  calendar: 'M3 6h18v15H3ZM7 3v6m10-6v6M3 11h18M7 15h2m3 0h2m3 0h1M7 18h2m3 0h2',
   transfer: 'M3 7h17l-4-4M21 17H4l4 4',
   chart: 'M4 20V10m6 10V4m6 16v-8m6 8H2',
   income: 'M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6',

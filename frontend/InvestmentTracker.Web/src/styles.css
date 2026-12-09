@@ -1,4 +1,5 @@
  :root {
+  --toolbar-height: 64px;
   --accent: #315e99;
   --accent-text: #315e99;
   --button-disabled-surface: #e2e6eb;
@@ -56,7 +57,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--focus-ring, var(--accent));
   outline-offset: 3px;
 }
 .page-header {
@@ -317,7 +318,8 @@ summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 @media (max-width: 1100px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .filter-grid { grid-template-columns: 1fr; } }
 
-html { scroll-padding-top: 80px; }
+html { scroll-padding-top: calc(var(--toolbar-height) + 16px); }
+@media (max-width: 640px) { :root { --toolbar-height: 104px; } }
 body:has(.mobile-menu-open) { overflow: hidden; }
 
 body:has(dialog:modal) { overflow: hidden; }
@@ -346,6 +348,19 @@ svg text { font-variant-numeric: tabular-nums; }
   --button-disabled-surface: #303a47; --button-disabled-text: #8994a3;
   --donut-0: #a5c8ff; --donut-1: #629fda; --donut-2: #62b6bc; --donut-3: #a1a9d8;
   --donut-4: #88a5be; --donut-5: #4f819e; --donut-6: #bacbd7;
+}
+
+:root[data-area='personal-finance'] {
+  --accent: #3b5876;
+  --accent-text: var(--accent);
+  --accent-soft: #e8eff7;
+  --accent-hover: #2c465f;
+}
+:root[data-theme='dark'][data-area='personal-finance'] {
+  --accent: #acc7e1;
+  --accent-soft: #2b3c51;
+  --accent-hover: #cbdff0;
+  --on-accent: #182c40;
 }
 /* Semantic/selected custom actions must not retain enabled emphasis while disabled. */
 button.primary:disabled, button.danger:disabled { background: var(--button-disabled-surface); color: var(--button-disabled-text); border-color: var(--border); }

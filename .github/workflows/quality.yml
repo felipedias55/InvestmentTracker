@@ -78,6 +78,7 @@ jobs:
         working-directory: frontend/InvestmentTracker.Web
       - run: npx playwright install chromium
         working-directory: frontend/InvestmentTracker.Web
+      - run: dotnet tool install --global dotnet-ef --version 10.0.11
       - name: Real API journeys in a disposable database
         run: npm run test:e2e
         working-directory: frontend/InvestmentTracker.Web

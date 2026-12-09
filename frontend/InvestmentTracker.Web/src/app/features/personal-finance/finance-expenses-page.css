@@ -1,0 +1,14 @@
+.filters, .row-actions, .expense-heading { display: flex; flex-wrap: wrap; align-items: start; gap: 8px 16px; }
+.expense-heading { justify-content: space-between; }
+.expense-row { width: 100%; }
+.expense-row h3 { margin: 0; font-size: 16px; }
+.row-actions, .settlements { margin-top: 10px; }
+.row-actions { gap: 4px; }
+.filters select { max-width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
+.previous-overdue { margin-top: 16px; }
+.previous-overdue summary { cursor: pointer; font-weight: 650; }
+.late { color: var(--loss); }
+.settlements { padding: 8px 12px; background: var(--surface-soft); border-radius: 8px; }
+.settlements summary, .preview summary { cursor: pointer; font-weight: 650; }
+.preview { margin-bottom: 16px; }
+.form-grid .archived-toggle input { width: auto; min-height: 0; margin: 0; }

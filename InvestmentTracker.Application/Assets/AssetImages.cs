@@ -31,7 +31,7 @@ namespace InvestmentTracker.Application.Assets
         }
         public static void ValidatePng(byte[] data)
         {
-            void Invalid() => throw new InputValidationException("Imagem inválida. Selecione novamente uma imagem PNG, JPEG ou WebP pelo editor do ativo.");
+            void Invalid() => throw new InputValidationException("Imagem inválida. Selecione novamente uma imagem PNG, JPEG ou WebP pelo editor.");
             if (data.Length is < 57 or > MaximumBytes || !data.AsSpan(0, 8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) Invalid();
             var offset = 8; var width = 0; var height = 0; var channels = 0; var ended = false;
             using var compressed = new MemoryStream();

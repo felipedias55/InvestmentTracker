@@ -1,0 +1,32 @@
+:host { display: block; min-width: 0; }
+.overview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 14px 0 20px; }
+.overview-actions a:not(:first-child) { font-size: 13px; text-decoration: none; }
+.overview-actions a:not(:first-child):hover { text-decoration: underline; }
+.connection { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.connection p { margin: 0; }
+.currency-summary { margin: 16px 0; }
+.currency-summary h2 { margin: 0 0 8px; }
+.totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.totals .panel { padding: 16px; }
+.totals dt { color: var(--muted); font-size: 14px; }
+.totals dd { font-size: 22px; font-weight: 650; margin: 6px 0 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.totals .spending-card { background: var(--surface-soft); border-top: 2px solid var(--accent-text); }
+.spending-card small { display: block; margin-top: 8px; color: var(--muted); overflow-wrap: anywhere; }
+.month-agenda { margin-top: 16px; }
+.month-agenda .section-title { flex-wrap: wrap; }
+.agenda-list { list-style: none; margin: 0; padding: 0; }
+.agenda-invoice { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; overflow-wrap: anywhere; }
+.agenda-invoice app-finance-image { --finance-image-size: 28px; }
+.agenda-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--border); }
+.agenda-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.agenda-list li span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+.due-amounts { display: grid; gap: 4px; }
+.pagination { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.reference-details { margin: 12px 0; }
+.reference-details summary { color: var(--muted); }
+@media (max-width: 1050px) { .totals { grid-template-columns: repeat(4, minmax(0, 1fr)); } .spending-card { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+  .totals .panel, .month-agenda { padding: 12px; }
+  .totals dd { font-size: 18px; }
+}

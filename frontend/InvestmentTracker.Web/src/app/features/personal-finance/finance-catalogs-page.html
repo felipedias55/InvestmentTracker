@@ -1,0 +1,218 @@
+<header class="page-header">
+  <p class="eyebrow">CADASTROS</p>
+  <h1>{{ section.label }}</h1>
+  <a routerLink="/personal-finance/catalogs">Voltar para Cadastros →</a>
+  <details><summary>Sobre este cadastro</summary><p>{{ section.description }}</p></details>
+</header>
+
+@if (message()) { <p class="notice success" role="status">{{ message() }}</p> }
+<div class="registration-actions">
+  <button matButton="filled" type="button" [disabled]="loading() || !!loadError() || busy()" (click)="open()">{{ section.create }}</button>
+</div>
+
+<section class="panel registration-workspace" aria-labelledby="catalog-title">
+  <div class="registration-filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Buscar cadastro</mat-label>
+      <input matInput type="search" placeholder="Digite o nome" #filter [value]="query()" (input)="search(filter.value)">
+    </mat-form-field>
+    <mat-checkbox [checked]="showArchived()" (change)="filterArchived($event.checked)">Mostrar arquivados</mat-checkbox>
+  </div>
+  <p class="hint" aria-live="polite">{{ filteredCount() }} de {{ totalCount() }} registros</p>
+  <div class="section-title">
+    <h2 id="catalog-title">Registros <span class="count">{{ totalCount() }}</span></h2>
+    <button matButton="outlined" type="button" [disabled]="loading() || busy()" (click)="load()">Recarregar dados</button>
+  </div>
+
+  @if (loading()) {
+    <p class="empty" role="status">Carregando cadastros…</p>
+  } @else if (loadError()) {
+    <p class="notice error" role="alert">{{ loadError() }}</p>
+  } @else if (!filteredCount()) {
+    <p class="empty">{{ totalCount() ? 'Nenhum cadastro corresponde aos filtros.' : 'Nenhum cadastro registrado.' }}</p>
+  } @else {
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">Nome</th><th scope="col" class="registration-row-actions">Ações</th></tr></thead>
+        <tbody>
+    @switch (key) {
+      @case ('accounts') {
+          @for (row of page(listedAccounts()); track row.id) {
+            <tr>
+              <td>
+                <strong>{{ row.name }}</strong>
+                <p class="hint">{{ accountLabels[row.kind] }} · {{ row.currency }}{{ row.restricted ? ' · Saldo restrito' : '' }}</p>
+                <p class="hint">Saldo inicial {{ displayMoney(row.openingBalance, row.currency) }} em {{ displayDate(row.openingDate) }}</p>
+              </td>
+              <td class="registration-row-actions">
+                @if (row.archived) { <span class="hint">Arquivada</span> }
+                @else if (isStandalone(row)) { <ng-container *ngTemplateOutlet="rowActions; context: { $implicit: row }" /> }
+                @else { <a routerLink="/personal-finance/catalogs/cards">Gerenciar em Cartões</a> }
+              </td>
+            </tr>
+          }
+      }
+      @case ('cards') {
+          @for (row of page(listedCards()); track row.id) {
+            <tr>
+              <td>
+                <div class="card-registration-name">
+                  <app-finance-image [primary]="cardImage(row.id, row.imageVersion)" aria-hidden="true" />
+                  <div>
+                    <strong>{{ row.name }}</strong>
+                    <p class="hint">{{ cardLabels[row.kind] }} · {{ row.currency }}{{ row.issuer ? ' · ' + row.issuer : '' }}{{ row.network ? ' · ' + row.network : '' }}</p>
+                  </div>
+                </div>
+                @if (row.kind === 'Credit') {
+                  <p class="hint">Fecha dia {{ row.closingDay }} · Vence dia {{ row.dueDay }}</p>
+                  @if (row.creditLimit; as limit) { <p class="hint">Limite {{ displayMoney(limit, row.currency) }}</p> }
+                }
+                @if (account(row.accountId); as linked) {
+                  @if (row.kind === 'Prepaid') { <p class="hint">Saldo inicial {{ displayMoney(linked.openingBalance, linked.currency) }}</p> }
+                  @else { <p class="hint">Conta vinculada · {{ linked.name }} · {{ linked.currency }}</p> }
+                }
+                @for (benefit of row.benefits; track benefit.id) {
+                  @if (account(benefit.accountId); as balance) {
+                    @if (showArchived() || !balance.archived) {
+                      <p class="hint">{{ balance.name }} · {{ displayMoney(balance.openingBalance, balance.currency) }}{{ balance.archived ? ' · Arquivado' : '' }}</p>
+                      @if (benefit.acceptance) { <p class="hint">Aceitação · {{ benefit.acceptance }}</p> }
+                    }
+                  }
+                }
+              </td>
+              <td class="registration-row-actions">
+                @if (row.archived) { <span class="hint">Arquivado</span> }
+                @else { <ng-container *ngTemplateOutlet="rowActions; context: { $implicit: row }" /> }
+              </td>
+            </tr>
+          }
+      }
+      @case ('categories') {
+          @for (row of page(listedCategories()); track row.id) {
+            <tr>
+              <td><strong>{{ row.name }}</strong></td>
+              <td class="registration-row-actions">
+                @if (row.archived) { <span class="hint">Arquivada</span> }
+                @else { <ng-container *ngTemplateOutlet="rowActions; context: { $implicit: row }" /> }
+              </td>
+            </tr>
+          }
+      }
+    }
+        </tbody>
+      </table>
+    </div>
+    <app-list-paginator [length]="filteredCount()" [index]="currentPage()" [size]="pageSize()" (changed)="changePage($event)" />
+  }
+</section>
+
+<ng-template #rowActions let-row>
+  <div class="row-actions">
+    <button matButton="outlined" type="button" [disabled]="busy()" [attr.aria-label]="'Editar ' + row.name" (click)="open(row)"><app-icon name="edit" /> Editar</button>
+    <button matButton="outlined" type="button" [disabled]="busy()" [attr.aria-label]="'Arquivar ' + row.name" (click)="askArchive(row)">Arquivar</button>
+  </div>
+</ng-template>
+
+@if (pendingArchive(); as item) {
+  <app-edit-panel [editing]="true" [title]="'Arquivar ' + section.singular" [busy]="busy()" [error]="operationError()" (closed)="pendingArchive.set(null)">
+    <div class="confirmation">
+      <p>Arquivar <strong>{{ item.name }}</strong>? Ele ficará disponível em Mostrar arquivados.</p>
+      <div class="actions">
+        <button matButton="outlined" type="button" [disabled]="busy()" (click)="pendingArchive.set(null)">Cancelar</button>
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="archive()">Confirmar arquivamento</button>
+      </div>
+    </div>
+  </app-edit-panel>
+}
+
+@if (editor(); as active) {
+  <app-edit-panel [editing]="true" [title]="active.id ? 'Editar ' + section.singular : section.create" [busy]="busy() || imageBusy()" [error]="formError()" (closed)="close()">
+    <form #editorForm [formGroup]="form" appUnsavedChanges [appFormBusy]="busy() || imageBusy()" (ngSubmit)="save(editorForm)">
+      <fieldset [disabled]="busy()">
+        <div class="form-grid">
+          <mat-form-field class="full" appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ active.tab === 'cards' ? 'Apelido' : 'Nome' }}</mat-label>
+            <input matInput type="text" formControlName="name" maxlength="100" required>
+          </mat-form-field>
+          @if (active.tab === 'accounts') {
+            <label>Tipo de conta
+              @if (active.id) { <input [value]="accountLabels[form.controls.accountKind.value]" readonly> }
+              @else {
+                <select formControlName="accountKind"><option value="Bank">Conta bancária</option><option value="Wallet">Carteira</option></select>
+              }
+            </label>
+          }
+          @if (active.tab === 'cards') {
+            <app-finance-image-picker class="full" label="Imagem do cartão"
+              [url]="cardImage(editingCard()?.id, editingCard()?.imageVersion)" [version]="editingCard()?.imageVersion"
+              [change]="form.controls.imageChange.value" (changed)="changeImage($event)" (busy)="imageBusy.set($event)" />
+            <label>Tipo de cartão
+              @if (active.id) { <input [value]="cardLabels[form.controls.cardKind.value]" readonly> }
+              @else {
+                <select formControlName="cardKind" (change)="onCardKindChanged()">
+                  <option value="Credit">Crédito</option><option value="Debit">Débito</option><option value="Prepaid">Pré-pago</option><option value="Benefit">Benefício</option>
+                </select>
+              }
+            </label>
+          }
+          @if (active.tab !== 'categories') {
+            <label>Moeda
+              @if (active.tab === 'cards' && form.controls.cardKind.value === 'Debit') {
+                <input [value]="account(form.controls.accountId.value)?.currency ?? ''" readonly>
+              } @else if (openingLocked() || (active.tab === 'cards' && active.id && (form.controls.cardKind.value === 'Prepaid' || form.controls.cardKind.value === 'Benefit'))) {
+                <input [value]="form.controls.currency.value" readonly>
+              } @else { <select formControlName="currency"><option value="BRL">BRL</option><option value="USD">USD</option></select> }
+            </label>
+          }
+          @if (active.tab === 'accounts' || (active.tab === 'cards' && form.controls.cardKind.value === 'Prepaid')) {
+            <label>Saldo inicial<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="openingBalance" [readOnly]="openingLocked()" required></label>
+            <label>Data de abertura<input type="date" formControlName="openingDate" [max]="openingDateLimit" [readOnly]="openingLocked()" required></label>
+            @if (openingLocked()) { <p class="full">Use a conferência de saldo em Movimentações para registrar diferenças.</p> }
+          }
+          @if (active.tab === 'cards') {
+            <label>Emissor (opcional)<input type="text" formControlName="issuer" maxlength="80"></label>
+            <label>Bandeira (opcional)<input type="text" formControlName="network" maxlength="80"></label>
+            @if (form.controls.cardKind.value === 'Credit' || form.controls.cardKind.value === 'Debit') {
+              <label class="full">{{ form.controls.cardKind.value === 'Debit' ? 'Conta vinculada' : 'Conta padrão para pagar a fatura (opcional)' }}
+                <select formControlName="accountId" [required]="form.controls.cardKind.value === 'Debit'">
+                  <option [ngValue]="null">Selecione uma conta</option>
+                  @for (account of paymentAccounts(); track account.id) { <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}</option> }
+                </select>
+              </label>
+            }
+            @if (form.controls.cardKind.value === 'Credit') {
+              <label>Dia de fechamento<input type="number" formControlName="closingDay" min="1" max="31" step="1" required></label>
+              <label>Dia de vencimento<input type="number" formControlName="dueDay" min="1" max="31" step="1" required></label>
+              <label>Limite (opcional)<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="creditLimit"></label>
+            }
+          }
+        </div>
+        @if (active.tab === 'cards' && form.controls.cardKind.value === 'Benefit') {
+          <section class="benefits" formArrayName="benefits" aria-labelledby="benefits-title">
+            <h3 id="benefits-title">Saldos por finalidade</h3>
+            @for (benefit of benefitForms.controls; track benefit; let i = $index) {
+              @if (benefit.controls.archived.value) {
+                <p>{{ benefit.controls.purpose.value }} · Arquivado</p>
+              } @else {
+                <div class="benefit-form" [formGroupName]="i" role="group" [attr.aria-label]="'Saldo de benefício ' + (i + 1)">
+                  <div class="form-grid">
+                    <label>Finalidade<input formControlName="purpose" maxlength="100" required></label>
+                    <label>Aceitação (opcional)<input formControlName="acceptance" maxlength="200"></label>
+                    <label>Saldo inicial<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="openingBalance" [readOnly]="lockedBenefits().has(benefit.controls.id.value ?? 0)" required></label>
+                    <label>Data de abertura<input type="date" formControlName="openingDate" [max]="openingDateLimit" [readOnly]="lockedBenefits().has(benefit.controls.id.value ?? 0)" required></label>
+                  </div>
+                  <button matButton="text" type="button" (click)="removeBenefit(i)">{{ benefit.controls.id.value ? 'Arquivar saldo' : 'Remover saldo' }}</button>
+                </div>
+              }
+            }
+            <button matButton="outlined" type="button" (click)="addBenefit()">Adicionar saldo</button>
+          </section>
+        }
+      </fieldset>
+      <div class="actions">
+        <button matButton="outlined" type="button" [disabled]="busy() || imageBusy()" data-discard (click)="close()">Cancelar</button>
+        <button matButton="filled" type="submit" [disabled]="busy() || imageBusy()">{{ busy() ? 'Salvando…' : 'Salvar' }}</button>
+      </div>
+    </form>
+  </app-edit-panel>
+}

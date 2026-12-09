@@ -1,0 +1,110 @@
+<header class="page-header">
+  <p class="eyebrow">VISÃO GERAL</p>
+  <h1>Finanças pessoais</h1>
+  <a routerLink="/personal-finance/calendar">Calendário e histórico →</a>
+  <p>Planeje o que pode gastar em {{ periodLabel }} e acompanhe os próximos vencimentos.</p>
+</header>
+
+<div class="overview-actions" aria-label="Ações de Finanças pessoais">
+  <a matButton="filled" routerLink="/personal-finance/expenses" [queryParams]="{ new: '1' }">Nova despesa</a>
+  <a routerLink="/personal-finance/cash">Saldos e movimentações →</a>
+  <a routerLink="/personal-finance/statements">Conferir faturas →</a>
+  <a routerLink="/personal-finance/expense-maintenance">Alterar recorrências →</a>
+  <a routerLink="/personal-finance/planning">Orçamento e reservas →</a>
+  <a routerLink="/personal-finance/projection" [queryParams]="{ reserveCardSpending: true }">Projetar caixa →</a>
+  <a routerLink="/personal-finance/catalogs">Contas, cartões e categorias →</a>
+</div>
+
+@if (status() === 'loading') {
+  <p role="status">Carregando visão geral…</p>
+} @else if (status() === 'unavailable') {
+  <section class="panel connection" aria-label="Disponibilidade de Finanças pessoais">
+    <p class="notice error" role="status">Base de Finanças pessoais indisponível.</p>
+    <button matButton="outlined" type="button" (click)="checkStatus()">Verificar novamente</button>
+  </section>
+} @else {
+  @if (!cash() || !agenda()) {
+    <p class="notice error" role="alert">{{ !cash() && !agenda() ? 'Saldos e agenda indisponíveis.' : !cash() ? 'Saldos e receitas indisponíveis.' : 'Agenda e totais a pagar indisponíveis.' }}</p>
+  }
+  @for (row of summary(); track row.currency) {
+    <section class="currency-summary" [attr.aria-labelledby]="'summary-' + row.currency">
+      <h2 [id]="'summary-' + row.currency">{{ row.currency }}</h2>
+      <dl class="totals">
+        <div class="panel spending-card">
+          <dt>Disponível estimado para gastar</dt><dd>{{ money(row.available, row.currency) }}</dd>
+          @if (row.incomplete) {
+            <small>Faltam dados para estimar. <a routerLink="/personal-finance/projection" [queryParams]="{ reserveCardSpending: true }">Ver pendências</a></small>
+          } @else if (row.cardSpending && row.cardSpending !== '0.00') {
+            <small>A reservar para o cartão · {{ money(row.cardSpending, row.currency) }}</small>
+          }
+        </div>
+        <div class="panel"><dt>Saldo livre nas contas</dt><dd>{{ money(row.balance, row.currency) }}</dd></div>
+        <div class="panel"><dt>Receitas do mês</dt><dd>{{ money(row.income, row.currency) }}</dd></div>
+        <div class="panel"><dt>Despesas com vencimento no mês</dt><dd>{{ money(row.expenses, row.currency) }}</dd></div>
+        <div class="panel"><dt>Faturas com vencimento no mês</dt><dd>{{ money(row.statements, row.currency) }}</dd></div>
+      </dl>
+    </section>
+  } @empty {
+    @if (cash() && agenda()) {
+      <section class="panel">
+        <h2>Comece pelos cadastros</h2>
+        <p>Adicione uma conta ou uma categoria para começar a acompanhar seus lançamentos.</p>
+        <a matButton="outlined" routerLink="/personal-finance/catalogs">Abrir cadastros</a>
+      </section>
+    }
+  }
+
+  @if (agenda(); as schedule) {
+    <section class="panel month-agenda" aria-labelledby="month-agenda-title" [attr.aria-busy]="agendaLoading()">
+      <div class="section-title">
+        <h2 id="month-agenda-title">Vencimentos do mês</h2>
+        <a routerLink="/personal-finance/calendar">Ver agenda completa →</a>
+      </div>
+      @if (schedule.earlierOverdueCount) {
+        <p><a routerLink="/personal-finance/calendar">Ver {{ schedule.earlierOverdueCount }} {{ schedule.earlierOverdueCount === 1 ? 'pendência vencida' : 'pendências vencidas' }} antes deste mês →</a></p>
+      }
+      <p>Inclui os vencimentos previstos e confirmados com saldo a pagar até o fim do mês.</p>
+      <ul class="agenda-list">
+        @for (row of schedule.entries; track row.id) {
+          <li>
+            <div>
+              <a class="agenda-invoice" [routerLink]="['/personal-finance', row.link.page]" [queryParams]="linkParams(row.link)">
+                @if (row.imageVersion || row.cardImageVersion) {
+                  <app-finance-image [primary]="statementImage(row.link.cardId, row.link.month, row.imageVersion)"
+                    [fallback]="cardImage(row.link.cardId, row.cardImageVersion)" aria-hidden="true" />
+                }
+                {{ row.name }}
+              </a>
+              <span><time [attr.datetime]="row.date">{{ dateLabel(row.date) }}</time>
+                @if (row.overdue) { <strong class="text-danger"> · Em atraso</strong> }
+                @if (row.detail) { · {{ row.detail }} }
+              </span>
+            </div>
+            <div class="due-amounts">
+              @for (amount of row.amounts; track amount.currency) {
+                <strong>{{ money(amount.amount, amount.currency) }}</strong>
+              }
+            </div>
+          </li>
+        } @empty { <li>Nenhum vencimento pendente no mês.</li> }
+      </ul>
+      @if (agendaError()) { <p class="notice error" role="alert">Não foi possível carregar a página de vencimentos. Tente novamente.</p> }
+      @if (agendaPageCount() > 1) {
+        <nav class="pagination" aria-label="Paginação dos vencimentos">
+          <button matButton="text" type="button" [disabled]="agendaLoading() || schedule.page === 1" (click)="loadAgendaPage(schedule.page - 1)">Página anterior</button>
+          <span aria-live="polite">{{ schedule.page }} de {{ agendaPageCount() }}</span>
+          <button matButton="text" type="button" [disabled]="agendaLoading() || schedule.page === agendaPageCount()" (click)="loadAgendaPage(schedule.page + 1)">Próxima página</button>
+        </nav>
+      }
+    </section>
+  }
+
+  <details class="reference-details">
+    <summary>Referências dos dados</summary>
+    @if (cash(); as balances) { <p>Saldo livre em {{ dateLabel(balances.asOf) }}. Benefícios são consultados em Movimentações.</p> }
+    <p>A disponibilidade considera os vencimentos, o orçamento, as reservas, a margem de segurança e os valores a guardar para o cartão.</p>
+    <p>Os vencimentos usam o saldo pendente no mês. Os valores são exibidos na moeda de cada conta ou fatura.</p>
+    <p role="status">Base de Finanças pessoais disponível.</p>
+    <button matButton="outlined" type="button" [disabled]="agendaLoading()" (click)="checkStatus()">Recarregar dados</button>
+  </details>
+}

@@ -1,6 +1,6 @@
 :host { --navigation-background: var(--navigation); --navigation-text: #f5f7fa; }
 .app-shell {
-  padding-top: 64px;
+  padding-top: var(--toolbar-height);
   padding-left: 0;
   min-height: 100vh;
 }
@@ -8,7 +8,7 @@
   background: var(--navigation-background);
   color: var(--navigation-text);
   position: fixed;
-  top: 64px; bottom: 0; left: 0;
+  top: var(--toolbar-height); bottom: 0; left: 0;
   width: 260px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -42,11 +42,11 @@
   color: #b7c1cf;
   margin: 24px 0 14px;
 }
-nav {
+.sidebar nav {
   display: grid;
   gap: 7px;
 }
-nav a {
+.sidebar nav a {
   color: #f5f7fa;
   text-decoration: none;
   padding: 10px 12px;
@@ -55,10 +55,10 @@ nav a {
   display: flex;
   gap: 12px;
 }
-nav a:hover {
-  background: #343f4e;
+.sidebar nav a:hover {
+  background: var(--navigation-hover, #343f4e);
 }
-nav a.active {
+.sidebar nav a.active {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 650;
@@ -82,15 +82,40 @@ main {
 
 .app-shell.menu-open { padding-left: 260px; }
 .sidebar[hidden] { display: none; }
-.app-toolbar { position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 45; display: flex; align-items: center; gap: 20px; padding: 10px 20px; background: var(--navigation-background); color: var(--navigation-text); border-bottom: 1px solid #3b4654; }
+.app-toolbar { position: fixed; top: 0; left: 0; right: 0; height: var(--toolbar-height); z-index: 45; display: flex; align-items: center; gap: 20px; padding: 10px 20px; background: var(--navigation-background); color: var(--navigation-text); border-bottom: 1px solid var(--navigation-border, #3b4654); }
 .app-toolbar .brand { color: var(--navigation-text); flex-shrink: 0; }
 .menu-toggle { display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; padding: 0; flex-shrink: 0; background: transparent; color: var(--navigation-text); border-color: transparent; }
-.menu-toggle:hover { background: #343f4e; }
+.menu-toggle:hover { background: var(--navigation-hover, #343f4e); }
 .menu-toggle > [aria-hidden] { font-size: 20px; line-height: 1; }
-.menu-backdrop { position: fixed; inset: 64px 0 0; background: #171a2088; z-index: 35; touch-action: none; }
+.menu-backdrop { position: fixed; inset: var(--toolbar-height) 0 0; background: #171a2088; z-index: 35; touch-action: none; }
+
+.area-switcher {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--navigation-border, #3b4654);
+  border-radius: 8px;
+}
+.area-switcher a {
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 5px;
+  color: var(--navigation-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.area-switcher a:hover { background: var(--navigation-hover, #343f4e); }
+.area-switcher a[aria-current] { background: var(--accent-soft); color: var(--accent-text); }
+.app-toolbar, .sidebar { --focus-ring: var(--navigation-text); }
+
 @media (max-width: 900px) {
   .app-shell.menu-open { padding-left: 0; }
-  .sidebar { top: 64px; width: min(300px, 85vw); }
+  .sidebar { width: min(300px, 85vw); }
   main { padding: 24px 16px; }
   .app-toolbar { gap: 12px; padding: 10px 12px; }
   .app-toolbar .brand { font-size: 16px; gap: 10px; }
@@ -98,10 +123,17 @@ main {
 }
 .privacy-toggle { margin-left: auto; color: inherit; background: transparent; border: 0; padding: 0; }
 
-.privacy-toggle:hover { background: #343f4e; color: white; }
+.privacy-toggle:hover { background: var(--navigation-hover, #343f4e); color: white; }
 
 
 
 
 .theme-toggle { color: inherit; flex-shrink: 0; }
-@media (max-width: 480px) { .app-toolbar { gap: 4px; padding: 8px; } .app-toolbar .brand { flex-shrink: 1; min-width: 0; font-size: 13px; gap: 4px; } .brand-icon { width: 30px; height: 30px; } }
+@media (max-width: 640px) {
+  .app-toolbar { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; grid-template-rows: 44px 42px; gap: 4px 8px; padding: 6px 12px; }
+  .app-toolbar .brand { min-width: 0; font-size: 14px; gap: 6px; }
+  .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand-icon { width: 32px; height: 32px; }
+  .area-switcher { grid-column: 1 / -1; }
+  .area-switcher a { flex: 1; }
+}

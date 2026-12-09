@@ -74,3 +74,11 @@ html {
     text-disabled-label-text-color: var(--button-disabled-text)
   ));
 }
+
+// Apply the contextual accent to Material controls and overlays.
+html[data-area='personal-finance'] {
+  @include mat.theme-overrides((
+    primary: var(--accent), on-primary: var(--on-accent),
+    primary-container: var(--accent-soft), on-primary-container: var(--accent-text),
+  ));
+}

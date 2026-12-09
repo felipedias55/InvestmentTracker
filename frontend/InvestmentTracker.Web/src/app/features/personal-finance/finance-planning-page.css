@@ -1,0 +1,6 @@
+.planning-filters { max-width: 40rem; margin: 0 0 16px; }
+.planning-record { flex: 1 0 min(30rem, 100%); }
+.planning-record .totals-grid { margin: 8px 0 0; }
+.planning-record .budget-excess { color: var(--loss); }
+.planning-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.editor-actions { justify-content: flex-end; margin-top: 16px; }

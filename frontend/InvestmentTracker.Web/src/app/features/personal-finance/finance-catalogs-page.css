@@ -1,0 +1,34 @@
+.section-title { flex-wrap: wrap; gap: 8px; }
+td { vertical-align: top; }
+td .hint { margin: 4px 0 0; }
+th.registration-row-actions { width: 1%; }
+form { padding: 16px 20px 20px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid label { margin: 0; }
+.form-grid label > input, .form-grid label > select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.form-grid label > input[readonly] { background: var(--surface-soft); }
+.benefits { margin-top: 20px; }
+.benefit-form { margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+@media (max-width: 520px) {
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 16px; }
+  table { table-layout: fixed; }
+  th.registration-row-actions { width: 44%; }
+  .registration-row-actions .row-actions { min-width: 0; }
+}
+.card-registration-name { display: flex; align-items: center; gap: 10px; }
+.card-registration-name > div { min-width: 0; overflow-wrap: anywhere; }

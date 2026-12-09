@@ -1,6 +1,7 @@
 import { Theme } from './core/theme';
+import { DOCUMENT } from '@angular/common';
 import { ThemePicker } from './shared/theme-picker';
-import { afterNextRender, Component, ElementRef, HostListener, Injector, ViewChild, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, HostListener, Injector, ViewChild, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ValuePrivacy } from './core/value-privacy';
@@ -13,8 +14,15 @@ import { AppIcon } from './shared/app-icon';
 export class App {
   constructor() {
     history.scrollRestoration = 'manual';
-    inject(Router).events.pipe(takeUntilDestroyed()).subscribe(event => {
+    const router = inject(Router);
+    const root = inject(DOCUMENT).documentElement;
+    inject(DestroyRef).onDestroy(() => root.removeAttribute('data-area'));
+    router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (event instanceof NavigationEnd) {
+        const personalFinance = router.routerState.snapshot.root.firstChild?.data['area'] === 'personal-finance';
+        this.personalFinance.set(personalFinance);
+        if (personalFinance) root.dataset['area'] = 'personal-finance';
+        else root.removeAttribute('data-area');
         const path = event.urlAfterRedirects.split(/[?#]/)[0];
         this.catalogSection.set(['/classifications', '/asset-types', '/asset-categories', '/sectors'].includes(path) ? 'classifications'
           : ['/references', '/countries', '/currencies'].includes(path) ? 'references' : '');
@@ -25,6 +33,7 @@ export class App {
   readonly theme = inject(Theme);
   readonly themeRequested = signal(false);
   readonly privacy = inject(ValuePrivacy);
+  readonly personalFinance = signal(false);
   private readonly injector = inject(Injector);
   readonly catalogSection = signal('');
   readonly mobile = signal(window.innerWidth <= 900);
@@ -43,7 +52,7 @@ export class App {
   }
   navigate(event: Event) {
     if (!(event.target instanceof Element) || !event.target.closest('a')) return;
-    if (this.mobile()) this.closeMenu();
+    if (this.mobile() && this.menuOpen()) this.closeMenu();
   }
   @HostListener('window:resize') resize() {
     const mobile = window.innerWidth <= 900;

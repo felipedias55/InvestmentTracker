@@ -1,4 +1,5 @@
 using InvestmentTracker.Application.Common.Exceptions;
+using InvestmentTracker.PersonalFinance.Application.Catalogs;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,6 +16,9 @@ namespace InvestmentTracker.Api.Exceptions
             {
                 InputValidationException => StatusCodes.Status400BadRequest,
                 ResourceConflictException => StatusCodes.Status409Conflict,
+                PersonalFinanceException { Error: FinanceError.Invalid } => StatusCodes.Status400BadRequest,
+                PersonalFinanceException { Error: FinanceError.Conflict } => StatusCodes.Status409Conflict,
+                PersonalFinanceException { Error: FinanceError.Missing } => StatusCodes.Status404NotFound,
                 _ => (int?)null
             };
 
@@ -27,7 +31,7 @@ namespace InvestmentTracker.Api.Exceptions
             var problem = new ProblemDetails
             {
                 Status = status.Value,
-                Title = status == 400 ? "Dados inválidos." : "Conflito na operação.",
+                Title = status switch { 400 => "Dados inválidos.", 404 => "Cadastro não encontrado.", _ => "Conflito na operação." },
                 Detail = exception.Message,
                 Instance = httpContext.Request.Path
             };

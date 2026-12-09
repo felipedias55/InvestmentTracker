@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\InvestmentTracker.Application\InvestmentTracker.Application.csproj" />
     <ProjectReference Include="..\InvestmentTracker.Infrastructure\InvestmentTracker.Infrastructure.csproj" />
+    <ProjectReference Include="..\InvestmentTracker.PersonalFinance.Infrastructure\InvestmentTracker.PersonalFinance.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

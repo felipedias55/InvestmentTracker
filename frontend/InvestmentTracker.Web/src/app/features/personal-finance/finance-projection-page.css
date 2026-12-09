@@ -1,0 +1,18 @@
+.projection-parameters form { padding: 0; }
+fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.scenario { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 6px; }
+.scenario legend { color: var(--accent-text); font-weight: 650; padding: 0 8px 0 0; }
+.form-actions, .day-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 16px; }
+.form-actions { margin-top: 16px; }
+.form-actions small, label small { color: var(--muted); }
+.projection-warning { color: var(--loss); }
+.simulation-result { display: grid; gap: 4px; padding: 12px; background: var(--surface-soft); border-radius: 8px; }
+.account { border-top: 1px solid var(--border); padding: 12px 0; }
+.account summary { cursor: pointer; }
+.timeline { padding: 0; margin: 0; list-style: none; }
+.timeline > li { padding: 8px 0; }
+.day-header { justify-content: space-between; }
+.timeline .records { margin: 6px 0 0 12px; }
+.records p.projection-warning { color: var(--loss); }
+.form-grid .card-spending-option { display: flex; align-items: center; gap: 8px; }
+.form-grid .card-spending-option input { width: auto; min-height: auto; margin: 0; }

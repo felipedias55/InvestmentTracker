@@ -1,0 +1,19 @@
+.cycle-filters, .record-end, .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cycle-filters { margin-bottom: 16px; }
+.invoice-identity { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.invoice-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.primary-invoice app-finance-image { --finance-image-size: 48px; }
+.cycle-filters label { margin: 0; min-width: 0; max-width: 100%; }
+.cycle-filters input, .cycle-filters select {
+  display: block; min-height: 42px; width: 100%; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit;
+}
+.record-end { justify-content: flex-end; }
+.totals-grid .pending { background: var(--accent-soft); }
+.open-statements summary { cursor: pointer; font-weight: 650; }
+.late { color: var(--loss); }
+section h3 { margin: 18px 0 0; }
+.records strong, .records p { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .record-end { justify-content: flex-start; }
+}

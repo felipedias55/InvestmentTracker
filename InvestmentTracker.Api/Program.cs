@@ -7,6 +7,14 @@ using InvestmentTracker.Infrastructure.Persistence;
 using InvestmentTracker.Application;
 using Microsoft.EntityFrameworkCore;
 using InvestmentTracker.Infrastructure;
+using InvestmentTracker.PersonalFinance.Infrastructure;
+using InvestmentTracker.PersonalFinance.Application.Catalogs;
+using InvestmentTracker.PersonalFinance.Application.Cash;
+using InvestmentTracker.PersonalFinance.Application.Expenses;
+using InvestmentTracker.PersonalFinance.Application.Statements;
+using InvestmentTracker.PersonalFinance.Application.Calendar;
+using InvestmentTracker.PersonalFinance.Application.Projection;
+using InvestmentTracker.PersonalFinance.Application.Planning;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +24,8 @@ builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>(
     DatabaseHealthCheck.Name,
     tags: [DatabaseHealthCheck.ReadinessTag],
-    timeout: TimeSpan.FromSeconds(5));
+    timeout: TimeSpan.FromSeconds(5))
+    .AddCheck<PersonalFinanceSchemaHealthCheck>(PersonalFinanceSchemaHealthCheck.Name, timeout: TimeSpan.FromSeconds(5));
 
 builder.Services.AddOpenApi();
 
@@ -25,6 +34,14 @@ var connectionString =
 
 builder.Services.AddDbContext<InvestmentTrackerDbContext>(options =>
     options.UseSqlServer(connectionString));
+builder.Services.AddPersonalFinancePersistence(connectionString);
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<CashService>();
+builder.Services.AddScoped<ExpenseService>();
+builder.Services.AddScoped<StatementService>();
+builder.Services.AddScoped<CalendarService>();
+builder.Services.AddScoped<ProjectionService>();
+builder.Services.AddScoped<PlanningService>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();

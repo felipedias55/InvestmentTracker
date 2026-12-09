@@ -1,0 +1,252 @@
+<header class="page-header">
+  <div>
+    <h1>Despesas</h1>
+    <p>Registre despesas e acompanhe vencimentos, pagamentos e devoluções.</p>
+  </div>
+  <button matButton="filled" type="button" [disabled]="loading() || !!loadError() || !categories().length || busy()" (click)="create()">Nova despesa</button>
+</header>
+
+@if (notice()) {
+  <p class="notice" role="status">
+    {{ notice() }}
+    @if (statementLink(); as params) {
+      <a routerLink="/personal-finance/statements" [queryParams]="params">Abrir fatura</a>
+    }
+  </p>
+}
+@if (pageError()) { <p class="notice error" role="alert">{{ pageError() }}</p> }
+@if (installmentPreview().length) {
+  <details class="panel preview" open>
+    <summary>Distribuição das parcelas</summary>
+    <ol>
+      @for (row of installmentPreview(); track row.position) {
+        <li>Parcela {{ row.position + 1 }} de {{ row.count }} · {{ displayDate(row.due) }} · {{ displayMoney(row.amount, row.currency) }}</li>
+      }
+    </ol>
+  </details>
+}
+@if (loadError()) {
+  <p class="notice error" role="alert">{{ loadError() }}</p>
+  <button matButton="outlined" type="button" (click)="load()">Carregar novamente</button>
+} @else if (loading()) {
+  <p role="status">Carregando despesas…</p>
+} @else {
+  @if (!categories().length) {
+    <section class="panel">
+      <h2>Cadastre uma categoria para começar</h2>
+      <a matButton="outlined" routerLink="/personal-finance/catalogs/categories">Abrir cadastro de categorias</a>
+    </section>
+  }
+  <section class="panel" aria-labelledby="expense-list">
+    <div class="section-header">
+      <h2 id="expense-list">Compromissos e despesas</h2>
+      <div class="filters">
+        <label class="month-filter">Mês <input type="month" #monthInput [value]="month()" (change)="selectMonth(monthInput.value); monthInput.value = month()"></label>
+        @if (!calendarSelection()) {
+          <label class="month-filter">Organizar por
+            <select #dateBy [value]="monthBy()" (change)="monthBy.set(dateBy.value === 'due' ? 'due' : 'competence')">
+              <option value="competence">Competência</option>
+              <option value="due">Cobrança ou vencimento</option>
+            </select>
+          </label>
+          <label class="archived-toggle"><input type="checkbox" #ended [checked]="showEnded()" (change)="showEnded.set(ended.checked)"> Mostrar pausadas e canceladas</label>
+        }
+      </div>
+    </div>
+    @if (calendarSelection()) {
+      <button matButton="text" type="button" (click)="calendarSelection.set(null)">Ver todas as despesas do mês</button>
+    }
+    <ng-container *ngTemplateOutlet="expenseList; context: { $implicit: monthRows() }" />
+    @if (overdueRows().length) {
+      <details class="previous-overdue">
+        <summary>Pendências vencidas fora do recorte ({{ overdueRows().length }})</summary>
+        <ng-container *ngTemplateOutlet="expenseList; context: { $implicit: overdueRows() }" />
+      </details>
+    }
+  </section>
+}
+
+<ng-template #expenseList let-rows>
+    <ul class="records expenses">
+      @for (row of rows; track row.id + '/' + row.position) {
+        <li>
+          <article class="expense-row">
+            <div class="expense-heading">
+              <div>
+                <h3>{{ row.name }}</h3>
+                <p>{{ categoryName(row.categoryId) }}
+                  @if (row.kind === 'Installments') { · Parcela {{ row.position + 1 }} de {{ row.count }} }
+                  @if (row.kind === 'Recurring') { · Recorrente · Ocorrência {{ row.position + 1 }} }
+                  @if (row.merchant) { · {{ row.merchant }} }
+                </p>
+              </div>
+              <div class="balance">
+                <strong>{{ displayMoney(row.amount, row.currency) }}</strong>
+                @if (row.estimated) { <p>Valor estimado</p> }
+              </div>
+            </div>
+            <p>Competência {{ displayDate(row.competence) }} · {{ row.credit ? 'Cobrança no cartão' : 'Vencimento' }} {{ displayDate(row.due) }}</p>
+            <p>{{ row.cardId !== null ? cardName(row.cardId) : accountName(row.accountId) }}@if (!row.credit && row.cardId !== null && row.accountId !== null) { · {{ accountName(row.accountId) }} }</p>
+            <p><strong [class.late]="row.overdue">{{ statusLabel(row.status) }}{{ row.overdue ? ' · Atrasada' : '' }}</strong>
+              @if (row.status === 'Partial') { · Falta {{ displayMoney(row.pending, row.currency) }} }
+              @if (row.forReview) { · Para revisar }
+            </p>
+            @if (row.notes) { <p>{{ row.notes }}</p> }
+            <div class="row-actions">
+              @if (canPay(row)) {
+                <button matButton="filled" type="button" [disabled]="busy()" (click)="record(row)">{{ row.credit ? 'Confirmar cobrança' : 'Registrar pagamento' }}</button>
+              }
+              @if (row.status !== 'Cancelled') {
+                <button matButton="text" type="button" [disabled]="busy()" (click)="edit(row)">{{ row.kind === 'Recurring' ? 'Corrigir só esta ocorrência' : 'Corrigir despesa' }}</button>
+              }
+              @if (row.kind === 'Recurring' && row.status !== 'Cancelled') {
+                <button matButton="text" type="button" [disabled]="busy()" (click)="series(row)">Alterar recorrência</button>
+              }
+              @if (!row.realized && row.status !== 'Cancelled') {
+                <button matButton="text" type="button" [disabled]="busy()" (click)="cancel(row)">Cancelar ocorrência</button>
+              }
+            </div>
+            @if (row.settlements.length) {
+              <details class="settlements">
+                <summary>Realizações ({{ row.settlements.length }})</summary>
+                <ul class="records">
+                  @for (entry of row.settlements; track entry.id) {
+                    <li>
+                      <div>
+                        <strong>{{ eventLabel(entry.kind) }} · {{ displayMoney(entry.amount, row.currency) }}</strong>
+                        <p>{{ displayDate(entry.date) }}@if (entry.accountId !== null) { · {{ accountName(entry.accountId) }} }@if (entry.originalId !== null) { · Vinculado ao registro {{ entry.originalId }} }</p>
+                        @if (entry.notes) { <p>{{ entry.notes }}</p> }
+                      </div>
+                      <div class="row-actions">
+                        <button matButton="text" type="button" [disabled]="busy()" (click)="record(row, undefined, entry)">Corrigir registro</button>
+                        @if (canReturn(entry)) { <button matButton="text" type="button" [disabled]="busy()" (click)="record(row, entry)">Registrar devolução</button> }
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          </article>
+        </li>
+      } @empty { <li>Nenhuma despesa neste recorte.</li> }
+    </ul>
+</ng-template>
+
+@if (editor(); as active) {
+  <app-edit-panel [editing]="true" [busy]="busy()" [error]="formError()" (closed)="close()"
+    [title]="active.mode === 'create' ? 'Nova despesa' : active.mode === 'edit' ? active.expense.kind === 'Recurring' ? 'Corrigir só esta ocorrência' : 'Corrigir despesa' : active.mode === 'series' ? 'Alterar recorrência' : active.settlement ? 'Corrigir registro' : 'Registrar realização'">
+    <form #editorForm [formGroup]="form" appUnsavedChanges [appFormBusy]="busy()" (ngSubmit)="save(editorForm)">
+      <fieldset [disabled]="busy()">
+        <div class="form-grid">
+          @if (active.mode === 'create' || active.mode === 'edit') {
+            @if (active.mode === 'create') {
+              <label class="full">Descrição<input formControlName="name" maxlength="120" required></label>
+              <label>Tipo de despesa
+                <select formControlName="kind"><option value="Single">Avulsa</option><option value="Installments">Parcelada</option><option value="Recurring">Recorrente</option></select>
+              </label>
+            }
+            <label>Categoria
+              <select formControlName="categoryId" required>
+                <option [ngValue]="null">Selecione</option>
+                @for (category of catalog().categories; track category.id) {
+                  @if (!category.archived || (active.mode === 'edit' && category.id === active.expense.categoryId)) {
+                    <option [ngValue]="category.id">{{ category.name }}{{ category.archived ? ' · Arquivada' : '' }}</option>
+                  }
+                }
+              </select>
+            </label>
+            @if (active.mode === 'create') {
+              <label>Cartão (opcional)
+                <select formControlName="cardId" (change)="clearAccount()">
+                  <option [ngValue]="null">Sem cartão</option>
+                  @for (card of cards(); track card.id) { <option [ngValue]="card.id">{{ card.name }} · {{ card.currency }}</option> }
+                </select>
+              </label>
+              <label>Moeda
+                @if (selectedCard) { <input [value]="currency" readonly> }
+                @else { <select formControlName="currency" (change)="clearAccount()"><option value="BRL">BRL</option><option value="USD">USD</option></select> }
+              </label>
+              @if (!selectedCard || selectedCard.kind === 'Benefit') {
+                <label class="full">{{ selectedCard ? 'Saldo de benefício' : 'Conta prevista (opcional)' }}
+                  <select formControlName="accountId">
+                    <option [ngValue]="null">{{ selectedCard ? 'Selecione' : 'Origem a definir' }}</option>
+                    @for (account of createAccounts; track account.id) { <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}</option> }
+                  </select>
+                </label>
+              }
+            }
+            <label>{{ active.mode === 'create' && form.controls.kind.value === 'Installments' ? 'Valor total' : 'Valor' }}
+              <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" [readOnly]="active.mode === 'edit' && active.expense.status === 'Confirmed'" required>
+            </label>
+            <label>{{ active.mode === 'create' && form.controls.kind.value !== 'Single' ? 'Primeira competência' : 'Competência' }}<input type="date" formControlName="competence" required></label>
+            <label>{{ (active.mode === 'create' && selectedCard?.kind === 'Credit') || (active.mode === 'edit' && active.expense.credit) ? 'Data de cobrança' : 'Vencimento' }}<input type="date" formControlName="due" required></label>
+            @if (active.mode === 'create' && form.controls.kind.value === 'Installments') {
+              <label>Número de parcelas<input type="number" formControlName="count" min="2" max="600" step="1" required></label>
+            }
+            @if (active.mode === 'create' && form.controls.kind.value === 'Recurring') {
+              <label>Intervalo em meses (12 para anual)<input type="number" formControlName="intervalMonths" min="1" max="1200" step="1" required></label>
+              <label>Última competência (opcional)<input type="date" formControlName="endCompetence"></label>
+            }
+            <label class="archived-toggle"><input type="checkbox" formControlName="estimated"> Valor estimado</label>
+            <label class="archived-toggle"><input type="checkbox" formControlName="forReview"> Para revisar</label>
+            @if (active.mode === 'create') {
+              <label>Estabelecimento (opcional)<input formControlName="merchant" maxlength="120"></label>
+              <label>Observação (opcional)<input formControlName="notes" maxlength="400"></label>
+            }
+          } @else if (active.mode === 'series') {
+            <p class="full">{{ active.expense.name }} · A partir da ocorrência de {{ displayDate(active.expense.competence) }}</p>
+            <label class="full">Alteração
+              <select formControlName="seriesAction">
+                <option value="Reschedule">Mudar data desta e das próximas</option>
+                <option value="Reprice">Reajustar esta e as próximas</option>
+                <option value="Pause">Pausar a partir desta ocorrência</option>
+                <option value="Cancel">Encerrar a partir desta ocorrência</option>
+              </select>
+            </label>
+            @if (form.controls.seriesAction.value === 'Reschedule') {
+              <label>{{ active.expense.credit ? 'Nova data de cobrança' : 'Novo vencimento' }}
+                <input type="date" formControlName="due" required aria-describedby="series-date-help">
+              </label>
+              <p class="full" id="series-date-help">O dia escolhido passa a valer para as próximas cobranças. Datas ajustadas individualmente, pagamentos e cobranças confirmadas são preservados.</p>
+            } @else if (form.controls.seriesAction.value === 'Reprice') {
+              <label>Novo valor<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required></label>
+            } @else if (form.controls.seriesAction.value === 'Pause') {
+              <label>Retomar a partir de<input type="date" formControlName="resume" required></label>
+            }
+            @if (preserved(); as rows) {
+              @if (rows.length) {
+                <div class="full">
+                  <strong>Realizações e ajustes existentes</strong>
+                  <ul>
+                    @for (row of rows; track row.position) { <li>{{ displayDate(row.competence) }} · {{ row.fields }}</li> }
+                  </ul>
+                </div>
+              }
+            } @else { <p class="full" role="status">Consultando a série…</p> }
+          } @else if (active.mode === 'event') {
+            <label class="full">Tipo de registro
+              <select formControlName="eventKind">
+                @for (option of eventOptions(active); track option) { <option [value]="option">{{ eventLabels[option] }}</option> }
+              </select>
+            </label>
+            @if (needsCashAccount(form.controls.eventKind.value)) {
+              <label class="full">Conta efetiva
+                <select formControlName="accountId" required>
+                  <option [ngValue]="null">Selecione</option>
+                  @for (account of eventAccounts(active); track account.id) { <option [ngValue]="account.id">{{ account.name }} · {{ account.currency }}</option> }
+                </select>
+              </label>
+            }
+            <label>Valor efetivo<input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" formControlName="amount" required></label>
+            <label>Data efetiva<input type="date" formControlName="effective" [max]="date()" required></label>
+            <label class="full">Observação (opcional)<input formControlName="notes" maxlength="400"></label>
+          }
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button matButton="filled" type="submit" [disabled]="busy() || (active.mode === 'series' && preserved() === null)">{{ busy() ? 'Salvando…' : 'Salvar' }}</button>
+        <button matButton="outlined" type="button" [disabled]="busy()" data-discard (click)="close()">Voltar</button>
+      </div>
+    </form>
+  </app-edit-panel>
+}

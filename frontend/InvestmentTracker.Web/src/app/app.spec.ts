@@ -10,9 +10,11 @@ describe('App', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const links = fixture.nativeElement.querySelectorAll('nav a');
+    const links = fixture.nativeElement.querySelectorAll('.sidebar nav a');
     expect(links.length).toBe(12);
     expect(fixture.nativeElement.textContent).toContain('Investment');
+    expect(fixture.nativeElement.querySelector('.area-switcher a[aria-current]')?.textContent).toBe('Investimentos');
+    expect(fixture.nativeElement.querySelector('.area-switcher a[href="/personal-finance"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/references"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('a[href="/classifications"]')).toBeTruthy();
   });

@@ -1,0 +1,19 @@
+.maintenance-filters, .maintenance-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+.maintenance-filters label { margin: 0; }
+.maintenance-filters input, .maintenance-filters select {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+form > .maintenance-actions { margin-top: 16px; }
+.form-grid .maintenance-checkbox { display: flex; align-items: center; gap: 6px; }
+.form-grid .maintenance-checkbox input { margin: 0; width: auto; min-height: 0; }
+.maintenance-error { color: var(--loss); }

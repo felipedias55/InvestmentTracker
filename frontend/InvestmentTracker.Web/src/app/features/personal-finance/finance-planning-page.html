@@ -1,0 +1,170 @@
+<header class="page-header">
+  <div>
+    <h1>Orçamento e reservas</h1>
+    <p>Defina quanto separar para gastos do mês, despesas futuras e a margem de segurança de cada conta.</p>
+  </div>
+  <a matButton="outlined" routerLink="/personal-finance/projection" [queryParams]="{ accountId: accountId() || null }">Abrir projeção de caixa</a>
+</header>
+
+<div class="planning-filters form-grid" role="group" aria-label="Conta e mês do orçamento">
+  <label for="planning-account">Conta
+    <select id="planning-account" [value]="accountId()" [disabled]="loading() || !plan()?.accounts?.length"
+      (change)="accountId.set(+$any($event.target).value); notice.set('')">
+      @for (item of plan()?.accounts ?? []; track item.id) {
+        <option [value]="item.id" [selected]="item.id === accountId()">{{ item.name }} · {{ item.currency }}{{ item.archived ? ' · Arquivada' : '' }}</option>
+      }
+    </select>
+  </label>
+  <label>Mês do orçamento
+    <input type="month" min="0001-01" max="9999-12" [value]="month()" (change)="changeMonth($any($event.target).value)">
+  </label>
+</div>
+
+@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+@if (pageError()) {
+  <p class="notice error" role="alert">{{ pageError() }}</p>
+  <button matButton="outlined" type="button" (click)="load()">Carregar novamente</button>
+} @else if (loading()) {
+  <p role="status">Carregando planejamento…</p>
+} @else if (account(); as current) {
+  <section class="panel" aria-labelledby="planning-budgets">
+    <div class="section-header">
+      <div>
+        <h2 id="planning-budgets">Orçamento por categoria</h2>
+        <p>O mês segue a competência da despesa. Compras em outra moeda entram pelo débito ou pelo equivalente informado na fatura.</p>
+      </div>
+      @if (!current.archived) {
+        <button matButton="filled" type="button" [disabled]="!availableCategories().length" (click)="open({ type: 'budget' })">Novo orçamento</button>
+      }
+    </div>
+    @if (!plan()?.categories?.length) {
+      <p><a routerLink="/personal-finance/catalogs/categories">Cadastrar categorias</a></p>
+    }
+    <ul class="records">
+      @for (row of budgets(); track row.categoryId) {
+        <li>
+          <div class="planning-record">
+            <strong>{{ category(row.categoryId) }}</strong>
+            <dl class="totals-grid">
+              <div><dt>Limite</dt><dd>{{ money(row.limit) }}</dd></div>
+              <div><dt>Pago pela conta</dt><dd>{{ money(row.paid) }}</dd></div>
+              <div><dt>Compromissos registrados</dt><dd>{{ money(row.committed) }}</dd></div>
+              <div><dt>Restante do orçamento</dt><dd>{{ money(row.unallocated) }}</dd></div>
+            </dl>
+            @if (row.excess !== '0.00' && !privacy.hidden()) { <p class="budget-excess">Acima do limite em {{ money(row.excess) }}</p> }
+          </div>
+          <button matButton="text" type="button" [attr.aria-label]="'Editar orçamento de ' + category(row.categoryId)"
+            (click)="open({ type: 'budget', row })">Editar</button>
+        </li>
+      } @empty { <li>Nenhum orçamento neste mês para esta conta.</li> }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="planning-reserves">
+    <div class="section-header">
+      <div>
+        <h2 id="planning-reserves">Reservas</h2>
+        <p>Vincule uma despesa para descontar da reserva os valores já pagos ou cobertos pelos vencimentos do período.</p>
+      </div>
+      @if (!current.archived) {
+        <button matButton="outlined" type="button" (click)="newReserve()">Nova reserva</button>
+      }
+    </div>
+    <ul class="records">
+      @for (row of reserves(); track row.id) {
+        <li>
+          <div class="planning-record">
+            <strong>{{ row.name }}</strong>
+            @if (row.expenseName) {
+              <p>{{ row.expenseName }} @if (row.competence) { · competência {{ date(row.competence) }} }</p>
+            }
+            <p>Valor definido {{ money(row.amount) }} · Saldo reservado hoje {{ money(row.held) }}</p>
+          </div>
+          <div class="planning-actions">
+            @if (!current.archived) {
+              <button matButton="text" type="button" [attr.aria-label]="'Editar reserva ' + row.name" (click)="open({ type: 'reserve', id: row.id, row })">Editar</button>
+            }
+            <button matButton="text" type="button" [attr.aria-label]="'Remover reserva ' + row.name" (click)="open({ type: 'remove', row })">Remover</button>
+          </div>
+        </li>
+      } @empty { <li>Nenhuma reserva para esta conta.</li> }
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="planning-margin">
+    <div class="section-header">
+      <div>
+        <h2 id="planning-margin">Margem de segurança</h2>
+        <p>Saldo mínimo que você quer preservar nesta conta.</p>
+      </div>
+      @if (!current.archived || margin()) {
+        <button matButton="outlined" type="button" (click)="open({ type: 'margin' })">{{ margin() ? 'Editar margem' : 'Definir margem' }}</button>
+      }
+    </div>
+    <p><strong>{{ margin() ? money(margin()!.amount) : 'Margem ainda não definida' }}</strong></p>
+  </section>
+} @else {
+  <section class="panel">
+    <p>Cadastre uma conta com saldo livre para configurar o planejamento.</p>
+    <a matButton="outlined" routerLink="/personal-finance/catalogs/accounts">Abrir cadastro de contas</a>
+  </section>
+}
+
+@if (editor(); as active) {
+  <app-edit-panel [editing]="true" [busy]="busy()" [title]="editorTitle()" [error]="editorError()" (closed)="close()">
+    <form [formGroup]="form" appUnsavedChanges [appFormBusy]="busy()" (ngSubmit)="save()">
+      @if (active.type === 'remove') {
+        <p>Remover a reserva <strong>{{ active.row.name }}</strong> de {{ account()?.name }}?</p>
+      } @else {
+        <fieldset class="form-grid" [disabled]="busy()">
+          @if (active.type === 'budget') {
+            @if (active.row; as row) {
+              <p class="full">Categoria · {{ category(row.categoryId) }}</p>
+            } @else {
+              <label for="budget-category" class="full">Categoria
+                <select id="budget-category" formControlName="categoryId" required>
+                  <option [ngValue]="0" disabled>Selecione</option>
+                  @for (item of availableCategories(); track item.id) { <option [ngValue]="item.id">{{ item.name }}</option> }
+                </select>
+              </label>
+            }
+          }
+          @if (active.type === 'reserve') {
+            <label class="full">Nome da reserva<input formControlName="name" maxlength="100" required></label>
+          }
+          <label>{{ active.type === 'budget' ? 'Limite do mês' : active.type === 'margin' ? 'Saldo mínimo' : 'Valor da reserva' }} em {{ account()?.currency }}
+            <input formControlName="amount" [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" maxlength="26" required>
+          </label>
+          @if (active.type === 'budget' && active.row || active.type === 'margin' && margin()) {
+            <p class="full">Use zero para remover o valor configurado.</p>
+          }
+          @if (active.type === 'reserve') {
+            <label class="full">Mês da ocorrência
+              <input #occurrencePeriod type="month" min="0001-01" max="9999-12" [value]="occurrenceMonth()"
+                (change)="loadOccurrences(occurrencePeriod.value); occurrencePeriod.value = occurrenceMonth()">
+            </label>
+            <label for="reserve-occurrence" class="full">Ocorrência vinculada (opcional)
+              <select id="reserve-occurrence" formControlName="occurrence" (change)="chooseOccurrence($any($event.target).value)">
+                <option value="">Sem vínculo</option>
+                @for (row of reserveChoices(); track occurrenceKey(row.expenseId, row.position)) {
+                  <option [value]="occurrenceKey(row.expenseId, row.position)">{{ row.name }}{{ row.competence ? ' · ' + date(row.competence) : '' }}</option>
+                }
+              </select>
+            </label>
+            @if (loadingOccurrences()) { <p class="full" role="status">Buscando ocorrências da conta…</p> }
+            @else if (occurrencesError()) {
+              <div class="full">
+                <p role="alert">{{ occurrencesError() }}</p>
+                <button matButton="text" type="button" (click)="loadOccurrences(occurrenceMonth())">Buscar novamente</button>
+              </div>
+            } @else if (!occurrences().length) { <p class="full">Nenhuma ocorrência desta conta no mês selecionado.</p> }
+          }
+        </fieldset>
+      }
+      <div class="planning-actions editor-actions">
+        <button matButton="outlined" type="button" [disabled]="busy()" data-discard (click)="close()">Voltar</button>
+        <button matButton="filled" type="submit" [disabled]="busy()">{{ active.type === 'remove' ? 'Confirmar remoção' : 'Salvar' }}</button>
+      </div>
+    </form>
+  </app-edit-panel>
+}

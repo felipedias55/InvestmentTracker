@@ -1,9 +1,13 @@
 using Microsoft.Extensions.Logging;
 using InvestmentTracker.Infrastructure.Persistence;
+using InvestmentTracker.PersonalFinance.Infrastructure;
+using InvestmentTracker.PersonalFinance.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace InvestmentTracker.IntegrationTests.Infrastructure
 {
@@ -37,6 +41,10 @@ namespace InvestmentTracker.IntegrationTests.Infrastructure
                 services.AddDbContext<InvestmentTrackerDbContext>(
                     options =>
                         options.UseSqlServer(_connectionString));
+
+                services.RemoveAll<DbContextOptions<PersonalFinanceDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<PersonalFinanceDbContext>>();
+                services.AddPersonalFinancePersistence(_connectionString);
             });
         }
         private sealed class NoHistoricalRates : InvestmentTracker.Application.ExchangeRates.Interfaces.IHistoricalExchangeRateProvider

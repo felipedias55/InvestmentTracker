@@ -1,0 +1,201 @@
+<header class="page-header">
+  <div>
+    <h1>Projeção de caixa</h1>
+    <p>Confira o saldo projetado e quanto sobra após os compromissos, o orçamento, as reservas e a margem de segurança.</p>
+  </div>
+  <a matButton="outlined" routerLink="/personal-finance/planning">Orçamento e reservas</a>
+</header>
+
+<section class="panel projection-parameters" aria-labelledby="projection-parameters">
+  <h2 id="projection-parameters">Parâmetros da projeção</h2>
+  <form (submit)="$event.preventDefault(); load()">
+    <fieldset class="form-grid" [disabled]="loading()" aria-label="Projeção e saída simulada">
+      <label>Horizonte de cálculo
+        <select [value]="mode()" (change)="changeMode($any($event.target).value)">
+          <option value="account">Até uma data</option>
+          <option value="statement">Até o vencimento de uma fatura</option>
+        </select>
+      </label>
+      @if (mode() === 'account') {
+        <label>Conta em foco
+          <select [value]="accountId()" (change)="accountId.set($any($event.target).value); resetScenario()">
+            <option value="">Todas as contas livres</option>
+            @for (item of report()?.options?.accounts ?? []; track item.id) {
+              <option [value]="item.id" [selected]="accountId() === '' + item.id">{{ item.name }} · {{ item.currency }}</option>
+            }
+          </select>
+        </label>
+        <label>Data final
+          <input type="date" [min]="today()" [value]="end()" (change)="end.set($any($event.target).value); dirty.set(true)" />
+        </label>
+        <label class="full card-spending-option">
+          <input type="checkbox" [checked]="reserveCardSpending()"
+            (change)="reserveCardSpending.set($any($event.target).checked); dirty.set(true)">
+          Separar valor das compras no cartão até a data final
+        </label>
+      } @else {
+        <label>Cartão
+          <select required [value]="cardId()" (change)="cardId.set($any($event.target).value); cycle.set(''); resetScenario()">
+            <option value="">Selecione</option>
+            @for (item of report()?.options?.cards ?? []; track item.id) {
+              <option [value]="item.id" [selected]="cardId() === '' + item.id">{{ item.name }} · {{ item.currency }}{{ item.archived ? ' · Arquivado' : '' }}</option>
+            }
+          </select>
+        </label>
+        <label>Mês de fechamento
+          <input type="month" [value]="cycle()" (change)="cycle.set($any($event.target).value); resetScenario()" />
+          <small>Em branco, usa a próxima fatura com saldo previsto.</small>
+        </label>
+      }
+      <fieldset class="scenario form-grid full" aria-labelledby="outflow-label">
+        <legend id="outflow-label">Saída simulada</legend>
+        @if (source(); as account) {
+          <p class="full">Origem · {{ account.name }} · {{ account.currency }}</p>
+          <label>Valor da saída
+            <input [type]="privacy.hidden() ? 'password' : 'text'" inputmode="decimal" maxlength="26" placeholder="0,00"
+              [value]="amount()" (input)="amount.set($any($event.target).value); dirty.set(true)" />
+          </label>
+          <label>Data da saída
+            <input type="date" [min]="today()" [max]="mode() === 'account' ? end() : ''" [value]="date()" [disabled]="!amount().trim()"
+              (change)="date.set($any($event.target).value); dirty.set(true)" />
+          </label>
+        } @else {
+          <p class="full">{{ mode() === 'account' ? 'Selecione a conta de origem para testar uma saída.' : 'Calcule a projeção de uma fatura com conta de pagamento definida para testar uma saída.' }}</p>
+        }
+      </fieldset>
+    </fieldset>
+    <div class="form-actions">
+      <button matButton="filled" type="submit" [disabled]="loading()">Calcular projeção</button>
+      @if (dirty() && !loading()) { <small>Parâmetros alterados. Calcule para atualizar os saldos.</small> }
+    </div>
+  </form>
+  @if (loading()) { <p role="status">Calculando projeção…</p> }
+  @if (error()) { <p class="projection-warning" role="alert">{{ error() }}</p> }
+</section>
+
+@if (report(); as data) {
+  @if (!dirty() && !error() && !loading()) {
+    <section class="panel" aria-labelledby="projection-summary">
+      <h2 id="projection-summary">De {{ displayDate(data.today) }} a {{ displayDate(data.end) }}</h2>
+      @if (data.statement; as statement) {
+        <p>
+          <a routerLink="/personal-finance/statements" [queryParams]="{ cardId: statement.cardId, cycle: statement.cycle }">
+            {{ statement.cardName }} · fechamento {{ displayMonth(statement.cycle) }}
+          </a>
+          · vencimento {{ displayDate(statement.due) }}{{ statement.suggested ? ' · referência sugerida' : '' }}
+        </p>
+      } @else if (mode() === 'statement') {
+        <p>Este cartão está sem fatura pendente. Você pode selecionar um mês de fechamento ou usar o horizonte de 30 dias exibido aqui.</p>
+      }
+      @if (!data.accounts.length) {
+        <p>Cadastre uma conta ativa com saldo livre para projetar o caixa.</p>
+        <a matButton="outlined" routerLink="/personal-finance/catalogs/accounts">Abrir cadastro de contas</a>
+      }
+      @if (data.simulation; as scenario) {
+        <p class="simulation-result" [class.projection-warning]="scenario.status !== 'Covered'">
+          <strong>{{ statusLabels[scenario.status] }}</strong>
+          <span>{{ accountNames().get(scenario.accountId) }} · {{ money(scenario.amount, scenario.currency) }} em {{ displayDate(scenario.date) }}</span>
+        </p>
+      }
+      @if (data.next; as next) {
+        <p>Próximo vencimento fora do horizonte{{ data.focusAccountId ? ' na conta em foco' : '' }} ·
+          <strong>{{ displayDate(next.due) }}</strong>
+          @if (next.link; as link) { · <a [routerLink]="['/personal-finance', link.page]" [queryParams]="linkParams(link)">{{ next.name }}</a> }
+          · {{ money(next.amount, next.currency) }}
+        </p>
+      }
+      @if (data.incomplete) {
+        <h3 class="projection-warning">Projeção incompleta</h3>
+        <p>Os valores abaixo precisam de informações para entrar no saldo projetado.</p>
+        <ul class="records">
+          @for (item of data.issues; track item.id) {
+            <li>
+              <ng-container *ngTemplateOutlet="itemRow; context: { $implicit: item, assumedDate: data.today }" />
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (data.totals.length) {
+      <section class="panel" aria-labelledby="combined-balances">
+        <h2 id="combined-balances">Consolidado por moeda</h2>
+        @for (total of data.totals; track total.currency) {
+          <h3>{{ total.currency }}</h3>
+          <ng-container *ngTemplateOutlet="balances; context: { $implicit: total }" />
+        }
+      </section>
+      <section class="panel" aria-labelledby="account-projections">
+        <h2 id="account-projections">Projeção por conta</h2>
+        @for (account of data.accounts; track account.id; let first = $first) {
+          <details class="account" [open]="data.focusAccountId === account.id || (data.focusAccountId === null && first)">
+            <summary>
+              <strong>{{ account.name }}</strong> · {{ money(account.closing, account.currency) }}
+              @if (account.incomplete) { <small> · Projeção incompleta</small> }
+            </summary>
+            <ng-container *ngTemplateOutlet="balances; context: { $implicit: account }" />
+            @if (account.shortfall; as firstShortfall) {
+              <p class="projection-warning">
+                <strong>Primeiro dia com saldo negativo</strong> · {{ displayDate(firstShortfall.date) }}
+                · Falta {{ money(firstShortfall.amount, account.currency) }}
+              </p>
+            }
+            <ol class="timeline" aria-label="Saldos previstos no fim do dia">
+              @for (day of account.days; track day.date) {
+                <li>
+                  <div class="day-header">
+                    <time [attr.datetime]="day.date">{{ displayDate(day.date) }}</time>
+                    <strong>Saldo ao fim do dia · {{ money(day.balance, account.currency) }}</strong>
+                  </div>
+                  @if (day.items.length) {
+                    <ul class="records">
+                      @for (item of day.items; track item.id) {
+                        <li><ng-container *ngTemplateOutlet="itemRow; context: { $implicit: item, currency: account.currency, assumedDate: day.date }" /></li>
+                      }
+                    </ul>
+                  }
+                </li>
+              }
+            </ol>
+          </details>
+        }
+      </section>
+    }
+  }
+}
+
+<ng-template #balances let-row>
+  <dl class="totals-grid">
+    <div><dt>Saldo inicial</dt><dd>{{ money(row.opening, row.currency) }}</dd></div>
+    <div><dt>Saldo final</dt><dd>{{ money(row.closing, row.currency) }}</dd></div>
+    <div><dt>Menor saldo</dt><dd>{{ money(row.minimum, row.currency) }}</dd></div>
+    @if (row.plan; as plan) {
+      <div><dt>Orçamento a separar</dt><dd>{{ money(plan.budget, row.currency) }}</dd></div>
+      <div><dt>Reservas a preservar</dt><dd>{{ money(plan.reserves, row.currency) }}</dd></div>
+      @if (plan.cardSpending && plan.cardSpending !== '0.00') {
+        <div><dt>A reservar para o cartão</dt><dd>{{ money(plan.cardSpending, row.currency) }}</dd></div>
+      }
+      <div><dt>Margem de segurança</dt><dd>{{ money(plan.safetyMargin, row.currency) }}</dd></div>
+      <div><dt>Disponibilidade estimada</dt><dd [class.projection-warning]="plan.available.startsWith('-') && !privacy.hidden()">{{ money(plan.available, row.currency) }}</dd></div>
+    }
+  </dl>
+</ng-template>
+
+<ng-template #itemRow let-item let-currency="currency" let-assumedDate="assumedDate">
+  <div>
+    @if (item.link; as link) {
+      <a [routerLink]="['/personal-finance', link.page]" [queryParams]="linkParams(link)">{{ item.name }}</a>
+    } @else { <strong>{{ item.name }}</strong> }
+    <p>
+      {{ item.due < assumedDate ? 'Em atraso desde ' : 'Data original ' }}{{ displayDate(item.due) }}
+      @if (item.estimated) { · Estimativa }
+    </p>
+    @if (item.issue) { <p class="projection-warning">{{ issueLabel(item.issue) }}</p> }
+  </div>
+  <div class="balance">
+    <strong>{{ money(item.amount, item.currency) }}</strong>
+    @if (item.accountAmount !== null && item.currency !== currency) {
+      <p>Débito estimado · {{ money(item.accountAmount, currency) }}</p>
+    }
+  </div>
+</ng-template>
